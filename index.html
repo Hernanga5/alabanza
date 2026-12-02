@@ -117,7 +117,7 @@ table.acc{width:100%;border-collapse:collapse;font-size:14px}.acc th,.acc td{tex
 <section class="band top">
  <div class="wrap">
   <h1>Práctica de alabanza</h1>
-  <div class="who"><span id="whoName"></span><button class="b wb" id="modeBtn" aria-pressed="false">Solo</button><button class="b wb" id="accBtn" hidden>Quién entró</button></div>
+  <div class="who"><span id="whoName"></span><button class="b wb" id="modeBtn" aria-pressed="false">Solo</button><button class="b wb" id="accBtn" hidden>Quién entró</button><button class="b wb" id="outBtn">Salir</button></div>
   <div id="grpp" class="gpanel" hidden><div id="grpBody"></div></div>
   <div id="accp" class="gpanel" hidden><div id="accBody"></div></div>
   <div class="tabs vtabs" role="group" aria-label="Vista">
@@ -547,6 +547,7 @@ $('accBtn').onclick=()=>{$('grpp').hidden=true;if($('accp').hidden)showAcc();els
 function afterLogin(){whoBar();
  const go=()=>{FB.log(ME.nombre,ME.inst).catch(()=>{});whoBar();let c=null;try{c=localStorage.getItem('alab_grp')}catch(_){}if(c)FB.exists(c).then(x=>x?joinG(c,false):leaveG()).catch(()=>{})};
  if(fbOk())go();else addEventListener('fb-ready',go,{once:true})}
+$('outBtn').onclick=()=>{if(!confirm('¿Cerrar sesión? Te volverá a pedir nombre y contraseña.'))return;if(G.code)leaveG();try{localStorage.removeItem('alab_pw');localStorage.removeItem('alab_me')}catch(_){}location.reload()};
 addEventListener('pagehide',()=>{if(G.code&&fbOk())FB.leave(G.code)});
 
 }
