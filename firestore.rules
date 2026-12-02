@@ -6,7 +6,10 @@ service cloud.firestore {
       allow create: if request.auth != null
         && request.resource.data.nombre is string
         && request.resource.data.nombre.size() < 60;
-      allow read: if request.auth != null;
+      // Solo Gabriel (su cuenta de Google) puede ver quién entró
+      allow read: if request.auth != null
+        && request.auth.token.email == 'gabyosigabyosi@gmail.com'
+        && request.auth.token.email_verified == true;
     }
     // Grupos: solo el líder cambia el canto y la lista
     match /grupos/{code} {

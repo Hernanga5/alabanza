@@ -541,7 +541,7 @@ async function showAcc(){const box=$('accBody');box.innerHTML='<p class="note">C
  try{const r=await FB.accesos();const f=t=>t&&t.toDate?t.toDate().toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short'}):'—';
   const cnt={};r.forEach(x=>cnt[x.nombre]=(cnt[x.nombre]||0)+1);
   box.innerHTML=`<p><b>${Object.keys(cnt).length}</b> personas · ${r.length} entradas recientes</p><table class="acc"><thead><tr><th>Nombre</th><th>Instrumento</th><th>Cuándo</th></tr></thead><tbody>${r.map(x=>`<tr><td>${esc(x.nombre)}</td><td>${esc(INST[x.inst]?INST[x.inst].name:x.inst||'')}</td><td>${f(x.ts)}</td></tr>`).join('')}</tbody></table>`}
- catch(e){box.innerHTML='<p class="note">No se pudo leer el registro. Revisa tu internet.</p>'}}
+ catch(e){const c=String(e&&e.code||e);box.innerHTML='<p class="note">'+(/permission/.test(c)?'Esta cuenta no tiene permiso. Solo el administrador puede ver quién entró.':/popup|cancel/.test(c)?'Para ver quién entró, inicia sesión con tu cuenta de Google en la ventana que se abre. Si no se abre, usa la página en el navegador (no desde el ícono instalado).':'No se pudo leer el registro. Revisa tu internet.')+'</p>'}}
 $('modeBtn').onclick=()=>{const p=$('grpp');p.hidden=!p.hidden;$('accp').hidden=true;if(!p.hidden)grpPanel()};
 $('accBtn').onclick=()=>{$('grpp').hidden=true;if($('accp').hidden)showAcc();else $('accp').hidden=true};
 function afterLogin(){whoBar();

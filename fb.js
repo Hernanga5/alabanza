@@ -5,7 +5,7 @@ const cfg=window.FIREBASE_CONFIG;
 if(cfg&&cfg.apiKey){
  try{
   const {initializeApp}=await import(B+'firebase-app.js');
-  const {getAuth,signInAnonymously}=await import(B+'firebase-auth.js');
+  const {getAuth,signInAnonymously,GoogleAuthProvider,signInWithPopup}=await import(B+'firebase-auth.js');
   const F=await import(B+'firebase-firestore.js');
   const app=initializeApp(cfg),auth=getAuth(app),db=F.getFirestore(app);
   const ready=signInAnonymously(auth).then(c=>c.user.uid);
@@ -15,7 +15,13 @@ if(cfg&&cfg.apiKey){
   window.FB={
    ready,
    async log(nombre,inst){await ready;await F.addDoc(F.collection(db,'accesos'),{nombre,inst,ts:F.serverTimestamp(),uid:uid(),disp:navigator.userAgent.slice(0,140)})},
-   async accesos(n=300){await ready;const q=F.query(F.collection(db,'accesos'),F.orderBy('ts','desc'),F.limit(n));return(await F.getDocs(q)).docs.map(d=>d.data())},
+   // El registro solo lo puede leer la cuenta de Google del administrador (lo revisan las reglas de Firestore).
+   // Se usa una conexión aparte para no cambiar la sesión del grupo.
+   async accesos(n=300){
+    if(!window.__adm){const a2=initializeApp(cfg,'admin');window.__adm={auth:getAuth(a2),db:F.getFirestore(a2)}}
+    const A=window.__adm;
+    if(!A.auth.currentUser){const pr=new GoogleAuthProvider();pr.setCustomParameters({prompt:'select_account'});await signInWithPopup(A.auth,pr)}
+    const q=F.query(F.collection(A.db,'accesos'),F.orderBy('ts','desc'),F.limit(n));return(await F.getDocs(q)).docs.map(d=>d.data())},
    async create(nombre,song,lista){await ready;for(let k=0;k<6;k++){const code=mk(),r=F.doc(db,'grupos',code);if(!(await F.getDoc(r)).exists()){await F.setDoc(r,{lider:nombre,liderUid:uid(),song,lista,creado:F.serverTimestamp(),act:F.serverTimestamp()});return code}}throw new Error('sin código')},
    async exists(code){await ready;return(await F.getDoc(F.doc(db,'grupos',code))).exists()},
    watch(code,onG,onM){const a=F.onSnapshot(F.doc(db,'grupos',code),s=>onG(s.exists()?s.data():null));
