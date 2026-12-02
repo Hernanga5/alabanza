@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="firebase-config.js"></script>
+<script type="module" src="fb.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#e3a521">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -12,6 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
+.gfield{width:100%;font:600 18px Archivo,sans-serif;min-height:50px;border-radius:12px;border:2px solid #1a1510;padding:0 14px;background:#fff;color:#1a1510}
 /* VOICE: atril de ensayo, directo y cálido
    IDEA: la tabla de digitación del instrumento, viva
    PICTURE: el instrumento (llaves, vara o pistones) que se enciende en cada nota
@@ -86,14 +89,26 @@ h2{font-size:22px;margin:0 0 10px}
 .staff .clef{font:40px "Apple Symbols","Noto Music","Segoe UI Symbol",serif;fill:#111}.staff .clef.fa{font-size:30px}.staff .acc{font:15px "Apple Symbols","Noto Music","Segoe UI Symbol",serif;fill:#111}.staff .nn{font:700 11px Archivo,sans-serif;text-anchor:middle;fill:#b3261e}.staff .tri{font:italic 700 10px serif;text-anchor:middle;fill:#111}
 @media print{body{background:#fff}.top,.pv,.sbar,.listbox{display:none!important}#sheetv{display:block!important;padding:0}.page{box-shadow:none;margin:0;padding:0 0 10px;break-after:page}.page:last-child{break-after:auto}}
 .lrow.lr1 select{flex:1 1 100%}.lrow.lr1 .b{flex:1}
+.who{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:-4px 0 12px;font-weight:700}.who #whoName{margin-right:auto}
+.wb{min-height:40px!important;padding:0 14px!important;border-color:#1a1510!important;background:rgba(255,255,255,.55)!important;color:#1a1510!important}.wb[aria-pressed=true]{background:#1a1510!important;color:#fff!important}
+.gpanel{background:#fffdf7;color:#1a1510;border-radius:14px;padding:14px;margin:0 0 12px;border:2px solid #1a1510}.gpanel .note{color:#6d6253}
+.gcode{font-size:20px;margin:0 0 6px}.gcode b{letter-spacing:4px;font-size:26px}.gh{margin:12px 0 4px;font-size:16px}.gmem{margin:0 0 10px;padding-left:18px}.gmem small{color:#6d6253}
+.gin{font:800 20px Archivo,sans-serif;letter-spacing:4px;text-transform:uppercase;width:120px;min-height:48px;border-radius:12px;border:2px solid #1a1510;padding:0 10px;background:#fff;color:#1a1510}
+table.acc{width:100%;border-collapse:collapse;font-size:14px}.acc th,.acc td{text-align:left;padding:6px 4px;border-bottom:1px solid #e7dcc6}.acc th{font-weight:800}
+.listbox.ro .lb,.listbox.ro .lrow:not(.lr1),.listbox.ro #ldel{display:none}
 </style>
 </head>
 <body>
 <div id="gate" style="position:fixed;inset:0;z-index:99;background:#e3a521;display:flex;align-items:center;justify-content:center;padding:20px">
  <form id="gform" style="background:#fffdf7;color:#1a1510;border-radius:18px;padding:26px 22px;width:100%;max-width:360px;box-shadow:0 8px 0 rgba(0,0,0,.18)">
   <h2 style="margin:0 0 6px;font-size:26px">Práctica de alabanza</h2>
-  <p style="margin:0 0 16px">Escribe la contraseña del ministerio para entrar.</p>
-  <input id="gpw" type="password" autocomplete="current-password" aria-label="Contraseña" style="width:100%;font:600 18px Archivo,sans-serif;min-height:50px;border-radius:12px;border:2px solid #1a1510;padding:0 14px;background:#fff;color:#1a1510">
+  <p style="margin:0 0 16px">Escribe tu nombre y la contraseña del ministerio para entrar.</p>
+  <label for="gname" style="font-weight:700">Tu nombre</label>
+  <input id="gname" autocomplete="name" class="gfield">
+  <label for="ginst" style="font-weight:700;display:block;margin-top:10px">Tu instrumento</label>
+  <select id="ginst" class="gfield"><option value="sax">Sax alto</option><option value="tpt">Trompeta</option><option value="tbn">Trombón</option></select>
+  <label for="gpw" style="font-weight:700;display:block;margin-top:10px">Contraseña</label>
+  <input id="gpw" type="password" autocomplete="current-password" style="width:100%;font:600 18px Archivo,sans-serif;min-height:50px;border-radius:12px;border:2px solid #1a1510;padding:0 14px;background:#fff;color:#1a1510">
   <label style="display:flex;gap:8px;align-items:center;margin:12px 0"><input type="checkbox" id="grem" checked> Recordar en este celular</label>
   <button style="width:100%;min-height:50px;border:0;border-radius:12px;background:#c2311f;color:#fff;font:800 18px Archivo,sans-serif">Entrar</button>
   <p id="gerr" role="alert" style="color:#c2311f;font-weight:700;margin:10px 0 0;min-height:1.4em"></p>
@@ -102,6 +117,9 @@ h2{font-size:22px;margin:0 0 10px}
 <section class="band top">
  <div class="wrap">
   <h1>Práctica de alabanza</h1>
+  <div class="who"><span id="whoName"></span><button class="b wb" id="modeBtn" aria-pressed="false">Solo</button><button class="b wb" id="accBtn" hidden>Quién entró</button></div>
+  <div id="grpp" class="gpanel" hidden><div id="grpBody"></div></div>
+  <div id="accp" class="gpanel" hidden><div id="accBody"></div></div>
   <div class="tabs vtabs" role="group" aria-label="Vista">
    <button class="tab" data-v="prac">Practicar</button>
    <button class="tab" data-v="sheet">Partituras y listas</button>
@@ -243,7 +261,7 @@ function pic(inst,f){
 // ---------- Cantos (sacados de los PDF) ----------
 let SONGS=[],GORD=[],svc='';
 let inst='sax',song=0,part=999,idx=0,playing=false,timer=null,ctx=null,beatPos=0;
-function boot(){try{const v=JSON.parse(localStorage.getItem('alab')||'{}');if(v.inst)inst=v.inst;if(v.song!=null&&SONGS[v.song])song=v.song;}catch(_){}setOrig();render();setView(view)}
+function boot(){try{ME=JSON.parse(localStorage.getItem('alab_me')||'{}');const v=JSON.parse(localStorage.getItem('alab')||'{}');if(v.inst)inst=v.inst;if(v.song!=null&&SONGS[v.song])song=v.song;if(ME.fresh){inst=ME.inst;delete ME.fresh;localStorage.setItem('alab_me',JSON.stringify(ME))}}catch(_){}setOrig();render();setView(view);afterLogin()}
 const save=()=>{try{localStorage.setItem('alab',JSON.stringify({inst,song,bpm:$('bpm').value}))}catch(_){}};
 const scale=()=>{const a=[];for(let m=I().lo;m<=I().hi;m++)if(I().f(m)!=null)a.push([nm(m),1]);return a};
 const hasData=()=>{const d=SONGS[song].data;return !!(d&&d[inst])};
@@ -337,7 +355,7 @@ $('next').onclick=()=>{stop();go(idx+1);hear()};
 $('prev').onclick=()=>{stop();go(idx-1);hear()};
 $('part').onchange=e=>{stop();part=+e.target.value;go(0)};
 $('svc').onchange=e=>{stop();svc=e.target.value;part=999;shift=0;$('tr').value=0;render()};
-$('song').onchange=e=>{stop();song=+e.target.value;part=999;shift=0;$('tr').value=0;setOrig();save();render()};
+$('song').onchange=e=>{stop();song=+e.target.value;part=999;shift=0;$('tr').value=0;setOrig();save();render();leaderSong()};
 function setOrig(){const b=(SONGS[song]&&SONGS[song].bpm)||120;$('bpm').value=b;$('bpmv').textContent=b;$('tval').textContent='♩ '+b}
 $('bpm0').onclick=()=>{setOrig();save()};
 document.querySelectorAll('.tab[data-i]').forEach(b=>b.onclick=()=>{stop();inst=b.dataset.i;part=999;save();render()});
@@ -358,18 +376,20 @@ try{const ro=new ResizeObserver(()=>document.documentElement.style.setProperty('
   const out=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(pack.i)},k,b64(pack.c));return JSON.parse(new TextDecoder().decode(out))}
  return new Promise(res=>{
   const ok=d=>{document.getElementById('gate').remove();res(d)};
-  let saved=null;try{saved=localStorage.getItem('alab_pw')}catch(_){}
+  let saved=null,me={};try{saved=localStorage.getItem('alab_pw');me=JSON.parse(localStorage.getItem('alab_me')||'{}')}catch(_){}
+  if(me.nombre)document.getElementById('gname').value=me.nombre;if(me.inst)document.getElementById('ginst').value=me.inst;if(!me.nombre)saved=null;
   if(saved)open(saved).then(ok).catch(()=>{try{localStorage.removeItem('alab_pw')}catch(_){}});
-  document.getElementById('gform').onsubmit=async e=>{e.preventDefault();const pw=document.getElementById('gpw').value,er=document.getElementById('gerr');er.textContent='Abriendo…';
-   try{const d=await open(pw);try{if(document.getElementById('grem').checked)localStorage.setItem('alab_pw',pw)}catch(_){}ok(d)}catch(_){er.textContent='Contraseña incorrecta.'}};
+  document.getElementById('gform').onsubmit=async e=>{e.preventDefault();const pw=document.getElementById('gpw').value,er=document.getElementById('gerr'),nm=document.getElementById('gname').value.trim().replace(/\s+/g,' ');if(nm.length<2){er.textContent='Escribe tu nombre.';return}er.textContent='Abriendo…';
+   try{const d=await open(pw);try{localStorage.setItem('alab_me',JSON.stringify({nombre:nm,inst:document.getElementById('ginst').value,fresh:1}));if(document.getElementById('grem').checked)localStorage.setItem('alab_pw',pw)}catch(_){}ok(d)}catch(_){er.textContent='Contraseña incorrecta.'}};
  })})().then(d=>{GORD=['Matrimonios 20 de marzo','Sábado 21 de marzo','Domingo 12 de abril','Domingo 3 de mayo','Domingo 14 de junio','Domingo 21 de junio','Viernes 26 de junio','Sábado 27 de julio','Miércoles 1','Domingo 17','Domingo (sin fecha)','Más cantos (notas)'].filter(g=>d.some(s=>(s.dates||[]).includes(g)));SONGS=d.sort((a,b)=>a.t.localeCompare(b.t,'es'));boot()}).catch(()=>{$('sh').textContent='No se pudieron cargar los cantos. Recarga la página.'});
 // ===== Partituras (cifrados) y listas para tocar en vivo =====
 let view='prac',nameMode='en',sheetMode='one';
 const LK='alab_lists';
 let LS={cur:'Mi lista',lists:{'Mi lista':[]}};
 try{const v=JSON.parse(localStorage.getItem(LK)||'null');if(v&&v.lists)LS=v;const p=JSON.parse(localStorage.getItem('alab_sheet')||'{}');if(p.nameMode)nameMode=p.nameMode;if(p.sheetMode)sheetMode=p.sheetMode;if(p.view)view=p.view}catch(_){}
-const saveL=()=>{try{localStorage.setItem(LK,JSON.stringify(LS));localStorage.setItem('alab_sheet',JSON.stringify({nameMode,sheetMode,view}))}catch(_){}};
-const curList=()=>{if(!LS.lists[LS.cur]){LS.cur=Object.keys(LS.lists)[0]||'Mi lista';LS.lists[LS.cur]=LS.lists[LS.cur]||[]}return LS.lists[LS.cur]};
+const saveL=()=>{leaderList();try{localStorage.setItem(LK,JSON.stringify(LS));localStorage.setItem('alab_sheet',JSON.stringify({nameMode,sheetMode,view}))}catch(_){}};
+const curList=()=>{if(LS.cur==GL&&G.code){G.data=G.data||{};G.data.lista=G.data.lista||[];return G.data.lista}return curListLocal()};
+const curListLocal=()=>{if(!LS.lists[LS.cur]){LS.cur=Object.keys(LS.lists)[0]||'Mi lista';LS.lists[LS.cur]=LS.lists[LS.cur]||[]}return LS.lists[LS.cur]};
 const KN=['Cb','Gb','Db','Ab','Eb','Bb','F','C','G','D','A','E','B','F#','C#'];
 const KM=['Ab','Eb','Bb','F','C','G','D','A','E','B','F#','C#','G#','D#','A#'];
 const KOFF={sax:3,tpt:2,tbn:0};
@@ -446,7 +466,8 @@ function renderSheets(){if(view!='sheet')return;
  document.querySelectorAll('[data-sm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sm==sheetMode));
  $('listbox').hidden=sheetMode!='list';
  const L=curList();
- $('lname').innerHTML=Object.keys(LS.lists).map(n=>`<option${n==LS.cur?' selected':''}>${esc(n)}</option>`).join('');
+ $('listbox').classList.toggle('ro',LS.cur==GL&&!!G.code&&!G.leader);
+ $('lname').innerHTML=(G.code?[GL]:[]).concat(Object.keys(LS.lists)).map(n=>`<option${n==LS.cur?' selected':''}>${esc(n)}</option>`).join('');
  $('ladd').innerHTML=SONGS.map((s,i)=>`<option value="${i}">${esc(s.t)}</option>`).join('');$('ladd').value=song;
  $('litems').innerHTML=L.length?L.map((t,k)=>`<li><span>${k+1}. <a href="#" data-go="${k}">${esc(t)}</a></span><span class="lb"><button class="b sm" data-up="${k}" aria-label="Subir">↑</button><button class="b sm" data-dn="${k}" aria-label="Bajar">↓</button><button class="b sm" data-rm="${k}" aria-label="Quitar">✕</button></span></li>`).join(''):'<li class="note">La lista está vacía. Escoge un canto y dale Agregar.</li>';
  let ids;if(sheetMode=='list')ids=L.map(t=>SONGS.findIndex(s=>s.t==t)).filter(i=>i>=0);else ids=[song];
@@ -459,7 +480,7 @@ document.querySelectorAll('[data-sm]').forEach(b=>b.onclick=()=>{sheetMode=b.dat
 $('laddb').onclick=()=>{const t=SONGS[+$('ladd').value].t;curList().push(t);saveL();renderSheets()};
 $('lname').onchange=e=>{LS.cur=e.target.value;saveL();renderSheets()};
 $('lnew').onclick=()=>{let n=(prompt('Nombre de la lista (por ejemplo: Domingo 7 diciembre)')||'').trim();if(!n)return;if(!LS.lists[n])LS.lists[n]=[];LS.cur=n;saveL();renderSheets()};
-$('ldel').onclick=()=>{if(!confirm('¿Borrar la lista "'+LS.cur+'"?'))return;delete LS.lists[LS.cur];if(!Object.keys(LS.lists).length)LS.lists={'Mi lista':[]};LS.cur=Object.keys(LS.lists)[0];saveL();renderSheets()};
+$('ldel').onclick=()=>{if(LS.cur==GL)return;if(!confirm('¿Borrar la lista "'+LS.cur+'"?'))return;delete LS.lists[LS.cur];if(!Object.keys(LS.lists).length)LS.lists={'Mi lista':[]};LS.cur=Object.keys(LS.lists)[0];saveL();renderSheets()};
 $('litems').onclick=e=>{const t=e.target.closest('[data-up],[data-dn],[data-rm],[data-go]');if(!t)return;e.preventDefault();const L=curList();
  if(t.dataset.go!=null){const si=SONGS.findIndex(s=>s.t==L[+t.dataset.go]);const el=$('pg'+si);if(el)el.scrollIntoView({behavior:'smooth'});return}
  const k=+(t.dataset.up??t.dataset.dn??t.dataset.rm);
@@ -468,6 +489,65 @@ $('litems').onclick=e=>{const t=e.target.closest('[data-up],[data-dn],[data-rm],
  if(t.dataset.rm!=null)L.splice(k,1);saveL();renderSheets()};
 $('pdf').onclick=()=>{try{window.print()}catch(_){alert('Tu navegador no deja imprimir desde aquí. Usa Compartir → Imprimir o Guardar como PDF.')}};
 let rsz;addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(renderSheets,200)});
+
+// ===== Quién entra, modo solo / en grupo =====
+const GL='★ Lista del grupo';
+const ADMINS=(window.ALAB_ADMINS||[]).map(x=>x.toLowerCase().trim());
+const G={code:null,leader:false,data:null,members:[],follow:true,unsub:null,hb:null};
+let ME={nombre:'',inst:'sax'};
+try{const v=JSON.parse(localStorage.getItem('alab_me')||'{}');if(v.nombre)ME=v}catch(_){}
+const fbOk=()=>!!window.FB;
+function whoBar(){
+ $('whoName').textContent=ME.nombre?'👤 '+ME.nombre:'';
+ $('modeBtn').textContent=G.code?'En grupo · '+G.code:'Solo';
+ $('modeBtn').setAttribute('aria-pressed',!!G.code);
+ $('accBtn').hidden=!(fbOk()&&ADMINS.includes(ME.nombre.toLowerCase().trim()));
+}
+function grpPanel(){
+ const on=!!G.code,box=$('grpBody');
+ if(!fbOk()){box.innerHTML='<p class="note">El trabajo en grupo necesita internet y la conexión del ministerio. Por ahora estás en modo solo.</p>';return}
+ if(!on){box.innerHTML=`<p class="note">Solo: practicas a tu ritmo, con tus listas. En grupo: el líder escoge el canto y la lista, y los demás lo siguen en su propio instrumento.</p>
+  <div class="lrow"><button class="b main2" id="gNew">Crear grupo (seré el líder)</button></div>
+  <div class="lrow"><input id="gCode" maxlength="4" placeholder="Código" aria-label="Código del grupo" class="gin"><button class="b" id="gJoin">Unirme</button></div><p id="gMsg" class="note" role="alert"></p>`;
+  $('gNew').onclick=async()=>{try{const code=await FB.create(ME.nombre,SONGS[song].t,curListLocal().slice());await joinG(code,true)}catch(e){$('gMsg').textContent='No se pudo crear el grupo. Revisa tu internet.'}};
+  $('gJoin').onclick=async()=>{const c=$('gCode').value.trim().toUpperCase();if(c.length!=4){$('gMsg').textContent='El código tiene 4 letras.';return}
+   try{if(!(await FB.exists(c))){$('gMsg').textContent='No existe un grupo con ese código.';return}await joinG(c,false)}catch(e){$('gMsg').textContent='No se pudo entrar. Revisa tu internet.'}};
+  return}
+ const d=G.data||{},now=Date.now();
+ const mem=G.members.filter(m=>now-(m.t||0)<180000).sort((a,b)=>a.nombre.localeCompare(b.nombre));
+ box.innerHTML=`<p class="gcode">Código del grupo: <b>${G.code}</b></p>
+  <p>Líder: <b>${esc(d.lider||'')}</b>${G.leader?' (tú)':''} · Canto: <b>${esc(d.song||'—')}</b></p>
+  ${G.leader?'<p class="note">Lo que escojas (canto y lista del grupo) les aparece a todos.</p>':`<label class="chk"><input type="checkbox" id="gFol"${G.follow?' checked':''}> Seguir al líder (cambiar de canto cuando él cambie)</label>`}
+  <h3 class="gh">Conectados (${mem.length})</h3><ul class="gmem">${mem.map(m=>`<li>${esc(m.nombre)} <small>${esc(INST[m.inst]?INST[m.inst].name:m.inst)}</small></li>`).join('')}</ul>
+  <div class="lrow"><button class="b" id="gLeave">Salir del grupo (volver a solo)</button></div>`;
+ if($('gFol'))$('gFol').onchange=e=>{G.follow=e.target.checked;if(G.follow)followNow()};
+ $('gLeave').onclick=leaveG;
+}
+async function joinG(code,leader){
+ if(G.unsub)G.unsub();G.code=code;G.leader=leader;G.data=null;G.members=[];
+ try{localStorage.setItem('alab_grp',code)}catch(_){}
+ G.unsub=FB.watch(code,d=>{if(!d){leaveG();return}G.data=d;G.leader=d.liderUid==FB.uid();if(!G.leader&&G.follow)followNow();if(LS.cur==GL||!LS.lists[LS.cur])renderSheets();grpPanel();whoBar()},m=>{G.members=m;grpPanel()});
+ const beat=()=>FB.here(code,ME.nombre,inst).catch(()=>{});beat();clearInterval(G.hb);G.hb=setInterval(beat,60000);
+ LS.cur=GL;whoBar();grpPanel();renderSheets();
+}
+function leaveG(){if(G.code&&fbOk())FB.leave(G.code);if(G.unsub)G.unsub();clearInterval(G.hb);Object.assign(G,{code:null,leader:false,data:null,members:[],unsub:null});
+ try{localStorage.removeItem('alab_grp')}catch(_){}if(LS.cur==GL)LS.cur=Object.keys(LS.lists)[0];whoBar();grpPanel();renderSheets()}
+function followNow(){const d=G.data;if(!d||!d.song)return;const i=SONGS.findIndex(s=>s.t==d.song);if(i<0||i==song)return;
+ stop();song=i;part=999;shift=0;$('tr').value=0;setOrig();render();
+ if(view=='sheet'){const el=$('pg'+i);if(el)el.scrollIntoView({behavior:'smooth'})}}
+function leaderSong(){if(G.code&&G.leader&&fbOk())FB.upd(G.code,{song:SONGS[song].t}).catch(()=>{})}
+function leaderList(){if(G.code&&G.leader&&fbOk()&&LS.cur==GL)FB.upd(G.code,{lista:G.data.lista}).catch(()=>{})}
+async function showAcc(){const box=$('accBody');box.innerHTML='<p class="note">Cargando…</p>';$('accp').hidden=false;
+ try{const r=await FB.accesos();const f=t=>t&&t.toDate?t.toDate().toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short'}):'—';
+  const cnt={};r.forEach(x=>cnt[x.nombre]=(cnt[x.nombre]||0)+1);
+  box.innerHTML=`<p><b>${Object.keys(cnt).length}</b> personas · ${r.length} entradas recientes</p><table class="acc"><thead><tr><th>Nombre</th><th>Instrumento</th><th>Cuándo</th></tr></thead><tbody>${r.map(x=>`<tr><td>${esc(x.nombre)}</td><td>${esc(INST[x.inst]?INST[x.inst].name:x.inst||'')}</td><td>${f(x.ts)}</td></tr>`).join('')}</tbody></table>`}
+ catch(e){box.innerHTML='<p class="note">No se pudo leer el registro. Revisa tu internet.</p>'}}
+$('modeBtn').onclick=()=>{const p=$('grpp');p.hidden=!p.hidden;$('accp').hidden=true;if(!p.hidden)grpPanel()};
+$('accBtn').onclick=()=>{$('grpp').hidden=true;if($('accp').hidden)showAcc();else $('accp').hidden=true};
+function afterLogin(){whoBar();
+ const go=()=>{FB.log(ME.nombre,ME.inst).catch(()=>{});whoBar();let c=null;try{c=localStorage.getItem('alab_grp')}catch(_){}if(c)FB.exists(c).then(x=>x?joinG(c,false):leaveG()).catch(()=>{})};
+ if(fbOk())go();else addEventListener('fb-ready',go,{once:true})}
+addEventListener('pagehide',()=>{if(G.code&&fbOk())FB.leave(G.code)});
 
 }
 </script>
