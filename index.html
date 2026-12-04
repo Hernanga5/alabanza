@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Alabanza">
 <title>Práctica de alabanza</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <style>
 .gfield{width:100%;font:600 18px Archivo,sans-serif;min-height:50px;border-radius:12px;border:2px solid #1a1510;padding:0 14px;background:#fff;color:#1a1510}
 /* VOICE: atril de ensayo, directo y cálido
@@ -330,7 +330,15 @@ function mark(){
  const el=document.querySelector(`#score .n[data-p="${pi}"][data-i="${ii}"]`);if(el){el.classList.add('on');if(playing){const r=el.getBoundingClientRect(),top=$('stage').offsetHeight+8;if(r.top<top||r.bottom>innerHeight-16)window.scrollBy({top:r.top-top-innerHeight*0.15,behavior:'smooth'})}}
 }
 function go(i){const s=parts()[part].s;idx=(i+s.length)%s.length;show(s[idx][0]);mark()}
-function ac(){if(!ctx)ctx=new(window.AudioContext||window.webkitAudioContext)();if(ctx.state=='suspended')ctx.resume();return ctx}
+function ac(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(_){}
+ if(ctx&&ctx.state=='closed')ctx=null;
+ if(!ctx)ctx=new(window.AudioContext||window.webkitAudioContext)();
+ if(ctx.state!='running')ctx.resume().catch(()=>{});return ctx}
+// iPhone: que suene aunque el switch de silencio esté puesto, y reanudar al volver a la página
+const SIL='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+let unlocked=false;const unlock=()=>{if(unlocked)return;unlocked=true;try{const a=new Audio(SIL);a.setAttribute('playsinline','');a.loop=false;a.play().catch(()=>{})}catch(_){}ac()};
+addEventListener('touchend',unlock,{passive:true});addEventListener('click',unlock);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ctx&&ctx.state!='running')ctx.resume().catch(()=>{})});
 function tone(n,sec){
  try{const c=ac(),t=c.currentTime,o=c.createOscillator(),o2=c.createOscillator(),g=c.createGain(),lp=c.createBiquadFilter();
  const hz=440*2**((parse(n).m+I().tr-69)/12);o.type='sawtooth';o2.type=inst=='sax'?'square':'sawtooth';o.frequency.value=hz;o2.frequency.value=hz*1.003;
@@ -370,7 +378,7 @@ $('sh').textContent='Cargando cantos…';
 try{const ro=new ResizeObserver(()=>document.documentElement.style.setProperty('--sh',$('stage').offsetHeight+'px'));ro.observe($('stage'))}catch(_){}
 (function(){
  const b64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));let pack=null;
- async function open(pw){pack=pack||await (await fetch('songs.enc',{cache:'no-cache'})).json();
+ async function open(pw){pack=pack||await (await fetch('songs.enc')).json();
   const k0=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
   const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(pack.s),iterations:250000,hash:'SHA-256'},k0,{name:'AES-GCM',length:256},false,['decrypt']);
   const out=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(pack.i)},k,b64(pack.c));return JSON.parse(new TextDecoder().decode(out))}
@@ -541,7 +549,14 @@ async function showAcc(){const box=$('accBody');box.innerHTML='<p class="note">C
  try{const r=await FB.accesos();const f=t=>t&&t.toDate?t.toDate().toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short'}):'—';
   const cnt={};r.forEach(x=>cnt[x.nombre]=(cnt[x.nombre]||0)+1);
   box.innerHTML=`<p><b>${Object.keys(cnt).length}</b> personas · ${r.length} entradas recientes</p><table class="acc"><thead><tr><th>Nombre</th><th>Instrumento</th><th>Cuándo</th></tr></thead><tbody>${r.map(x=>`<tr><td>${esc(x.nombre)}</td><td>${esc(INST[x.inst]?INST[x.inst].name:x.inst||'')}</td><td>${f(x.ts)}</td></tr>`).join('')}</tbody></table>`}
- catch(e){const c=String(e&&e.code||e);box.innerHTML='<p class="note">'+(/permission/.test(c)?'Esta cuenta no tiene permiso. Solo el administrador puede ver quién entró.':/popup|cancel/.test(c)?'Para ver quién entró, inicia sesión con tu cuenta de Google en la ventana que se abre. Si no se abre, usa la página en el navegador (no desde el ícono instalado).':'No se pudo leer el registro. Revisa tu internet.')+'</p>'}}
+ catch(e){const c=String(e&&e.code||e);const inApp=/WhatsApp|FBAN|FBAV|Instagram|Line\//.test(navigator.userAgent);
+  const msg=/permission/.test(c)?'Esta cuenta no tiene permiso. Solo el administrador puede ver quién entró.'
+   :inApp||/disallowed|web-storage|not-supported|popup-blocked/.test(c)?'Google no deja iniciar sesión dentro de WhatsApp. Toca los tres puntitos (o el ícono de compartir) y elige <b>Abrir en Safari</b> o <b>Abrir en Chrome</b>, y vuelve a tocar Quién entró.'
+   :/operation-not-allowed/.test(c)?'Falta habilitar el acceso con Google en Firebase (Authentication → Método de acceso → Google).'
+   :/unauthorized-domain/.test(c)?'Falta agregar hernanga5.github.io en Firebase (Authentication → Configuración → Dominios autorizados).'
+   :/popup-closed|cancel/.test(c)?'Se cerró la ventana de Google. Vuelve a tocar Quién entró y escoge tu cuenta.'
+   :'No se pudo leer el registro.';
+  box.innerHTML='<p class="note">'+msg+'</p><p class="note" style="font-size:12px">Código: '+esc(c)+'</p>'}}
 $('modeBtn').onclick=()=>{const p=$('grpp');p.hidden=!p.hidden;$('accp').hidden=true;if(!p.hidden)grpPanel()};
 $('accBtn').onclick=()=>{$('grpp').hidden=true;if($('accp').hidden)showAcc();else $('accp').hidden=true};
 function afterLogin(){whoBar();
