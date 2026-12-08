@@ -96,6 +96,7 @@ h2{font-size:22px;margin:0 0 10px}
 .gin{font:800 20px Archivo,sans-serif;letter-spacing:4px;text-transform:uppercase;width:120px;min-height:48px;border-radius:12px;border:2px solid #1a1510;padding:0 10px;background:#fff;color:#1a1510}
 table.acc{width:100%;border-collapse:collapse;font-size:14px}.acc th,.acc td{text-align:left;padding:6px 4px;border-bottom:1px solid #e7dcc6}.acc th{font-weight:800}
 .listbox.ro .lb,.listbox.ro .lrow:not(.lr1),.listbox.ro #ldel{display:none}
+.tbm{display:flex;margin:0 0 12px}.tbm .b{flex:1;font-size:15px}
 </style>
 </head>
 <body>
@@ -129,6 +130,7 @@ table.acc{width:100%;border-collapse:collapse;font-size:14px}.acc th,.acc td{tex
    <button class="tab" data-i="tbn">Trombón</button>
    <button class="tab" data-i="tpt">Trompeta</button>
   </div>
+  <div id="tbmode" class="seg2 tbm" role="group" aria-label="Cómo lees el trombón" hidden><button class="b" data-tb="tbn">Clave de Fa (como suena)</button><button class="b" data-tb="tbb">En Sib (como trompeta)</button></div>
   <label for="song" class="note" style="color:#1a1510;font-weight:600">Canto</label>
   <select id="song"></select><select id="svc" hidden></select>
  </div>
@@ -207,6 +209,8 @@ table.acc{width:100%;border-collapse:collapse;font-size:14px}.acc th,.acc td{tex
 const $=id=>document.getElementById(id);
 const ES={C:'Do',D:'Re',E:'Mi',F:'Fa',G:'Sol',A:'La',B:'Si'};
 const PC={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+function trn(n,semi,steps){const p=parse(n),m=/^([A-G])/.exec(n)[1],oc=+n.slice(-1);let li='CDEFGAB'.indexOf(m)+steps,o=oc+Math.floor(li/7);li=((li%7)+7)%7;const L='CDEFGAB'[li],nat=12*(o+1)+PC[L],a=p.m+semi-nat;if(Math.abs(a)>2)return null;return L+(a>0?'#'.repeat(a):'b'.repeat(-a))+o}
+function addTbb(S){const t=S.data&&S.data.tbn;if(!t)return;S.data.tbb=t.map(p=>({...p,s:p.s.map(x=>[x[0]?trn(x[0],14,8):null,x[1]])}));if(S.has&&S.has.includes('tbn'))S.has+=' tbb';if(S.from&&S.from.tbn){S.from.tbb=S.from.tbn}}
 function parse(s){const m=/^([A-G])(#{1,2}|b{1,2})?(\d)$/.exec(s);const a=m[2]||'',v=a.startsWith('#')?a.length:-a.length;return{m:12*(+m[3]+1)+PC[m[1]]+v,es:ES[m[1]]+a,en:m[1]+a}}
 const SH=['C','C#','D','Eb','E','F','F#','G','G#','A','Bb','B'];
 const nm=m=>SH[m%12]+(Math.floor(m/12)-1);
@@ -233,6 +237,7 @@ const TBN={40:[7],41:[6],42:[5],43:[4],44:[3],45:[2],46:[1],47:[7],48:[6],49:[5]
 const INST={
  sax:{name:'Sax alto',tr:-9,lo:58,hi:90,f:m=>SAX[m],txt:f=>saxTxt(f),short:f=>/^p|ff/.test(f.x)?'palma':(f.o?'oct ':'')+[0,1,2].filter(i=>f.k[i]).map(i=>i+1).join('')+(f.k.slice(3).some(Boolean)?'·'+[3,4,5].filter(i=>f.k[i]).map(i=>i+1).join(''):'')+(f.x=='gs'?'+Sol#':f.x=='eb'?'+Mib':f.x&&f.x[0]=='l'?'+meñ':'')||'0',note:'Notas escritas para sax alto (en Mib). Toca la que dice el papel.'},
  tpt:{name:'Trompeta en Sib',tr:-2,lo:54,hi:90,f:m=>TPT[m]!=null?TPT[m]:null,txt:f=>f=='0'?'<b>Ningún pistón</b>: al aire, cambia la nota con los labios.':'<b>Pistones '+f.split('').join(' y ')+'</b> ('+f.split('').map(d=>HAND[d-1]).join(', ')+' derecho).',short:f=>f,note:'Notas escritas para trompeta en Sib. Notas con los mismos pistones se cambian con los labios (más aire = más aguda).'},
+ tbb:{name:'Trombón en Sib',tr:-14,lo:54,hi:91,f:m=>TBN[m-14]||null,txt:f=>'<b>'+f[0]+'ª posición</b>'+(f[1]?' (también sale en '+f[1]+'ª)':'')+'. 1ª = vara cerrada, 7ª = vara estirada al máximo.',short:f=>f[0]+'ª',note:'Notas en Sib, clave de Sol (se leen como trompeta, una novena arriba de como suenan). La vara va en la misma posición que en clave de Fa.'},
  tbn:{name:'Trombón',tr:0,lo:40,hi:77,f:m=>TBN[m]||null,txt:f=>'<b>'+f[0]+'ª posición</b>'+(f[1]?' (también sale en '+f[1]+'ª)':'')+'. 1ª = vara cerrada, 7ª = vara estirada al máximo.',short:f=>f[0]+'ª',note:'Notas en clave de Fa (tono real). Varias notas comparten posición: las cambias con los labios.'}
 };
 function pic(inst,f){
@@ -293,7 +298,7 @@ function songKey(){ // tonalidad en tono real (piano), por la armadura de la par
 const curKey=()=>{const k=songKey();return k&&{t:k.t+shift,min:k.min}};
 function writtenKey(i){const k=curKey();if(!k)return null;const t=k.t-INST[i].tr;return{t,min:k.min,name:kname(t,k.min)}}
 function equiv(m){ // m = nota escrita del instrumento actual (midi)
- const c=m+I().tr,k=curKey(),o=[['Piano / base','',0],['Sax alto','sax',INST.sax.tr],['Trompeta','tpt',INST.tpt.tr],['Trombón','tbn',INST.tbn.tr]];
+ const c=m+I().tr,k=curKey(),o=[['Piano / base','',0],['Sax alto','sax',INST.sax.tr],['Trompeta','tpt',INST.tpt.tr],inst=='tbb'?['Trombón en Sib','tbb',INST.tbb.tr]:['Trombón','tbn',INST.tbn.tr]];
  return o.map(([n,i,tr])=>{const w=c-tr,fl=k?flatKey(k.t-tr,k.min):false;return`<span class="eq${i==inst?' me':''}"><small>${n}</small>${parse(spell(w,fl)).es}</span>`}).join('');
 }
 
@@ -307,11 +312,11 @@ function show(n){
 }
 function keyPanel(){
  const k=curKey();if(!k){$('keys').innerHTML='';return}
- const rows=[['Piano / base (tono real)',null],['Sax alto','sax'],['Trompeta en Sib','tpt'],['Trombón','tbn']];
+ const rows=[['Piano / base (tono real)',null],['Sax alto','sax'],['Trompeta en Sib','tpt'],inst=='tbb'?['Trombón en Sib','tbb']:['Trombón','tbn']];
  $('keys').innerHTML=`<div class="kh">Tonalidad (por la armadura): <b>${kname(k.t)}</b> en piano${shift?` (cambiada ${shift>0?'+':''}${shift} semitonos)`:''}</div><div class="kgrid">`+rows.map(([n,i])=>`<div class="kc${i==inst?' me':''}"><small>${n}</small><b>${i?writtenKey(i).name:kname(k.t,k.min)}</b></div>`).join('')+'</div>';
 }
 function render(){
- document.querySelectorAll('.tab[data-i]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.i==inst));
+ document.querySelectorAll('.tab[data-i]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.i==inst||(b.dataset.i=='tbn'&&inst=='tbb')));$('tbmode').hidden=!(inst=='tbn'||inst=='tbb');document.querySelectorAll('[data-tb]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tb==inst));
  const opt=(s,i)=>`<option value="${i}">${s.t}${s.from&&s.from[inst]?' (sacada '+({tpt:'de la trompeta',pno:'del piano'}[s.from[inst]]||'del sax')+')':s.has.includes(inst)?'':' — sin parte de '+I().name}</option>`;
  $('svc').innerHTML=`<option value="">Todos (${SONGS.length})</option>`+GORD.map(g=>`<option value="${g}">${g=='Más cantos (notas)'?'Otros cantos':g} (${SONGS.filter(x=>(x.dates||[]).includes(g)).length})</option>`).join('');
  $('svc').value=svc;
@@ -374,7 +379,9 @@ $('svc').onchange=e=>{stop();svc=e.target.value;part=999;shift=0;$('tr').value=0
 $('song').onchange=e=>{stop();song=+e.target.value;part=999;shift=0;$('tr').value=0;setOrig();save();render();leaderSong()};
 function setOrig(){const b=(SONGS[song]&&SONGS[song].bpm)||120;$('bpm').value=b;$('bpmv').textContent=b;$('tval').textContent='♩ '+b}
 $('bpm0').onclick=()=>{setOrig();save()};
-document.querySelectorAll('.tab[data-i]').forEach(b=>b.onclick=()=>{stop();inst=b.dataset.i;part=999;save();render()});
+let tbPref='tbn';try{tbPref=localStorage.getItem('alab_tb')||'tbn'}catch(_){}
+document.querySelectorAll('.tab[data-i]').forEach(b=>b.onclick=()=>{stop();inst=b.dataset.i=='tbn'?tbPref:b.dataset.i;part=999;save();render()});
+document.querySelectorAll('[data-tb]').forEach(b=>b.onclick=()=>{stop();inst=tbPref=b.dataset.tb;try{localStorage.setItem('alab_tb',tbPref)}catch(_){}part=999;save();render()});
 $('tr').innerHTML=[-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,6].map(v=>`<option value="${v}">${v==0?'Original':(v>0?'Subir ':'Bajar ')+Math.abs(v)+(Math.abs(v)==1?' semitono':' semitonos')}</option>`).join('');$('tr').value=0;
 $('tr').onchange=e=>{stop();shift=+e.target.value;render()};
 $('bpm').oninput=e=>{$('bpmv').textContent=e.target.value;$('tval').textContent='♩ '+e.target.value;save()};
@@ -397,7 +404,7 @@ try{const ro=new ResizeObserver(()=>document.documentElement.style.setProperty('
   if(saved)open(saved).then(ok).catch(()=>{try{localStorage.removeItem('alab_pw')}catch(_){}});
   document.getElementById('gform').onsubmit=async e=>{e.preventDefault();const pw=document.getElementById('gpw').value,er=document.getElementById('gerr'),nm=document.getElementById('gname').value.trim().replace(/\s+/g,' ');if(nm.length<2){er.textContent='Escribe tu nombre.';return}er.textContent='Abriendo…';
    try{const d=await open(pw);try{localStorage.setItem('alab_me',JSON.stringify({nombre:nm,inst:document.getElementById('ginst').value,fresh:1}));if(document.getElementById('grem').checked)localStorage.setItem('alab_pw',pw)}catch(_){}ok(d)}catch(_){er.textContent='Contraseña incorrecta.'}};
- })})().then(d=>{GORD=['Matrimonios 20 de marzo','Sábado 21 de marzo','Domingo 12 de abril','Domingo 3 de mayo','Domingo 14 de junio','Domingo 21 de junio','Viernes 26 de junio','Sábado 27 de julio','Miércoles 1','Domingo 17','Domingo (sin fecha)','Más cantos (notas)'].filter(g=>d.some(s=>(s.dates||[]).includes(g)));SONGS=d.sort((a,b)=>a.t.localeCompare(b.t,'es'));boot()}).catch(()=>{$('sh').textContent='No se pudieron cargar los cantos. Recarga la página.'});
+ })})().then(d=>{GORD=['Matrimonios 20 de marzo','Sábado 21 de marzo','Domingo 12 de abril','Domingo 3 de mayo','Domingo 14 de junio','Domingo 21 de junio','Viernes 26 de junio','Sábado 27 de julio','Miércoles 1','Domingo 17','Domingo (sin fecha)','Más cantos (notas)'].filter(g=>d.some(s=>(s.dates||[]).includes(g)));SONGS=d.sort((a,b)=>a.t.localeCompare(b.t,'es'));SONGS.forEach(addTbb);boot()}).catch(()=>{$('sh').textContent='No se pudieron cargar los cantos. Recarga la página.'});
 // ===== Partituras (cifrados) y listas para tocar en vivo =====
 let view='prac',nameMode='en',sheetMode='one';
 const LK='alab_lists';
@@ -408,7 +415,7 @@ const curList=()=>{if(LS.cur==GL&&G.code){G.data=G.data||{};G.data.lista=G.data.
 const curListLocal=()=>{if(!LS.lists[LS.cur]){LS.cur=Object.keys(LS.lists)[0]||'Mi lista';LS.lists[LS.cur]=LS.lists[LS.cur]||[]}return LS.lists[LS.cur]};
 const KN=['Cb','Gb','Db','Ab','Eb','Bb','F','C','G','D','A','E','B','F#','C#'];
 const KM=['Ab','Eb','Bb','F','C','G','D','A','E','B','F#','C#','G#','D#','A#'];
-const KOFF={sax:3,tpt:2,tbn:0};
+const KOFF={sax:3,tpt:2,tbn:0,tbb:2};
 const SHARPS='FCGDAEB',FLATS='BEADGCF';
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function nName(letter,acc){const a=acc.replace(/#/g,'♯').replace(/b/g,'♭');return(nameMode=='es'?ES[letter]:letter)+a}
