@@ -251,9 +251,17 @@ function pic(inst,f){
   [1,2,3].forEach((n,i)=>{const x=34+i*51,d=p.includes(n);s+=`<rect x="${x-17}" y="${d?70:50}" width="34" height="${d?90:110}" rx="8" fill="#c98f12"/><circle cx="${x}" cy="${d?70:50}" r="20" fill="${d?'#e8432e':'#1a1510'}" stroke="${d?'#fff':'#c98f12'}" stroke-width="4"/><text x="${x}" y="${(d?70:50)+6}" fill="#fff" font-size="17" font-weight="800" text-anchor="middle">${n}</text><text x="${x}" y="186" fill="#fff" font-size="12" text-anchor="middle">${HAND[i]}</text>`});
   s+='</svg>';
  }else{
-  const p=f?f[0]:1,x=20+(p-1)*20;s=`<svg viewBox="0 0 170 200" role="img" aria-label="Vara del trombón"><text x="85" y="20" fill="#f7d77a" font-size="13" text-anchor="middle">la vara</text><rect x="6" y="56" width="158" height="7" rx="3" fill="#c98f12"/><rect x="6" y="86" width="158" height="7" rx="3" fill="#c98f12"/><rect x="${x-10}" y="44" width="22" height="62" rx="6" fill="#e8432e" stroke="#fff" stroke-width="3"/>`;
-  for(let i=1;i<=7;i++){const cx=20+(i-1)*20,on=f&&(f[0]==i);s+=`<circle cx="${cx}" cy="134" r="9" fill="${on?'#e8432e':'none'}" stroke="${f&&f[1]==i?'#f7d77a':'#fff'}" stroke-width="2"/><text x="${cx}" y="138" fill="#fff" font-size="11" font-weight="800" text-anchor="middle">${i}</text>`}
-  s+=`<text x="10" y="170" fill="#fff" font-size="11">cerrada</text><text x="160" y="170" fill="#fff" font-size="11" text-anchor="end">estirada</text></svg>`;
+  const p=f?f[0]:1,ex=(p-1)*13,G='#e9b949',D='#a8740f';
+  let t=`<svg viewBox="0 0 180 200" role="img" aria-label="Trombón con la vara en posición ${p}">`;
+  t+=`<path d="M16 60 H62" stroke="${D}" stroke-width="5" fill="none"/><path d="M62 60 C70 60 72 52 72 44 L72 38 Q72 16 88 4 L52 4 Q62 22 62 38 Z" fill="${G}" stroke="${D}" stroke-width="1.5"/>`;
+  t+=`<path d="M16 60 Q8 60 8 68 L8 74" stroke="${D}" stroke-width="5" fill="none"/><rect x="0" y="70" width="11" height="10" rx="2" fill="#cfcfcf"/>`;
+  t+=`<line x1="10" y1="76" x2="92" y2="76" stroke="#f3d98a" stroke-width="4"/><line x1="10" y1="96" x2="92" y2="96" stroke="#f3d98a" stroke-width="4"/><rect x="24" y="70" width="6" height="32" rx="2" fill="${D}"/>`;
+  t+=`<g transform="translate(${ex} 0)"><path d="M38 76 H92 Q102 76 102 86 Q102 96 92 96 H38" stroke="${G}" stroke-width="7" fill="none" stroke-linecap="round"/><rect x="35" y="68" width="7" height="36" rx="2" fill="#e8432e" stroke="#fff" stroke-width="1.5"/></g>`;
+  for(let i=1;i<=7;i++){const cx=38.5+(i-1)*13,on=p==i,alt=f&&f[1]==i;
+   t+=`<line x1="${cx}" y1="108" x2="${cx}" y2="114" stroke="#fff" stroke-width="1.5"/><circle cx="${cx}" cy="124" r="6.5" fill="${on?'#e8432e':'none'}" stroke="${alt?'#f7d77a':'#fff'}" stroke-width="1.6"/><text x="${cx}" y="127.5" fill="#fff" font-size="9" font-weight="800" text-anchor="middle">${i}</text>`}
+  t+=`<text x="90" y="160" fill="#fff" font-size="24" font-weight="800" text-anchor="middle">${f?'Posición '+p:'—'}</text>`;
+  if(f&&f[1])t+=`<text x="90" y="178" fill="#f7d77a" font-size="13" text-anchor="middle">también en ${f[1]}</text>`;
+  t+=`<text x="6" y="196" fill="#fff" font-size="10">cerrada</text><text x="174" y="196" fill="#fff" font-size="10" text-anchor="end">estirada</text></svg>`;s=t;
  }
  return s;
 }
