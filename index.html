@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="firebase-config.js"></script>
-<script type="module" src="fb12.js"></script>
+<script type="module" src="fb13.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#e3a521">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -168,6 +168,21 @@ table.grid{border-collapse:separate;border-spacing:4px;min-width:100%}
 .gc{text-align:center;vertical-align:top;border-radius:10px;background:color-mix(in srgb,var(--c) 16%,transparent);padding:6px 4px;min-width:76px}
 .gc b{display:block;color:var(--c);font-size:18px}.gc small{display:block;font-size:11px;line-height:1.25;color:var(--mute)}.gc .wk{color:#c2311f;font-weight:700}.gc .ew{color:#c2311f}
 .grid tr.tot .gc{outline:2px solid var(--c)}
+.mtx-wrap{overflow:auto;max-height:calc(100vh - 150px);border:2px solid var(--line);border-radius:14px;background:var(--card);-webkit-overflow-scrolling:touch}
+table.mtx{border-collapse:separate;border-spacing:0;min-width:100%;font-size:14px}
+.mtx th{position:sticky;top:0;z-index:2;background:var(--card);font-size:18px;font-weight:800;padding:6px 2px;border-bottom:2px solid var(--line);text-align:center;line-height:1}
+.mtx th small{display:block;font-size:10px;color:var(--mute);margin-top:2px}
+.mtx td{padding:2px;border-bottom:1px solid var(--line);text-align:center}
+.mtx .ct{position:sticky;left:0;z-index:1;background:var(--card);text-align:left;width:150px;min-width:150px;max-width:150px}.mtx .pc{position:sticky;left:150px;z-index:1;background:var(--card);border-right:2px solid var(--line);min-width:62px}.mtx th.pc{z-index:3}.mtx th.ct{z-index:3;font-size:13px;padding-left:8px}
+.mtx tr.inl .ct{box-shadow:inset 4px 0 0 var(--brass)}
+.cname{display:block;width:100%;text-align:left;background:none;border:0;color:var(--ink);font:inherit;padding:6px;cursor:pointer;line-height:1.2}.cname b{font-size:14px}.cname small{display:block;color:var(--mute);font-size:11px;margin-top:2px}.cname .cn{color:var(--mute);font-weight:800;font-size:11px;margin-right:4px}
+.mc{width:40px;height:40px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--c,var(--mute));font:800 15px Archivo,sans-serif;cursor:pointer;padding:0}
+.mc.m{background:color-mix(in srgb,var(--c) 20%,transparent);border-color:var(--c);font-size:19px}.mc:not(.m)[style*="--c"]{border-style:dashed;font-size:12px}.mc:disabled{cursor:default}
+.mp{display:inline-block;min-width:48px;font-weight:800;color:var(--c);background:color-mix(in srgb,var(--c) 15%,transparent);border-radius:8px;padding:6px 4px}
+.mtx tr.grp td{position:sticky;left:0;background:var(--brass);color:#1a1510;font-weight:800;text-align:left;padding:6px 10px;font-size:13px}
+.selb{width:34px;height:34px;border-radius:50%;border:2px solid var(--ink);background:var(--card);color:#fff;font:800 14px Archivo,sans-serif;cursor:pointer}.selb.on{background:var(--red);border-color:var(--red)}
+.selbar{position:fixed;left:8px;right:8px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:41;display:flex;gap:8px;align-items:center;background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 10px;box-shadow:0 6px 18px rgba(0,0,0,.3)}.selbar span{flex:1}.selbar .b.sm{border-color:var(--bg);background:transparent;color:var(--bg)}
+.chips.tonos{margin-top:0}.chips.tonos .chip{min-height:36px;padding:0 12px}
 </style>
 </head>
 <body>
@@ -728,7 +743,7 @@ addEventListener('pagehide',()=>{if(G.code&&fbOk())FB.leave(G.code)});
 
 }
 </script>
-<script type="module" src="equipo12.js"></script>
+<script type="module" src="equipo13.js"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})</script>
 </body>
 </html>

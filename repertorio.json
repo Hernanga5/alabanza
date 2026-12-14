@@ -1,0 +1,1244 @@
+[
+{
+"tipo": "alabanza",
+"num": 1,
+"grupo": "Dm",
+"titulo": "Venid todos y celebrad",
+"tono": "Dm",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 2,
+"grupo": "Dm",
+"titulo": "Quién subirá al monte de Jehová",
+"tono": "Dm",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 3,
+"grupo": "Dm",
+"titulo": "Las riquezas y la gloria",
+"tono": "Dm → Em",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 4,
+"grupo": "Dm",
+"titulo": "Ante el Rey",
+"tono": "Dm",
+"autor": "Jorge Jaenz",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 5,
+"grupo": "Dm",
+"titulo": "Quién es el que vive",
+"tono": "Dm",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 6,
+"grupo": "Dm",
+"titulo": "Y qué hizo Dios",
+"tono": "Dm",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 7,
+"grupo": "Dm",
+"titulo": "Aceite fresco",
+"tono": "Dm",
+"autor": "",
+"nota": "puente desde Tan agradecido"
+},
+{
+"tipo": "alabanza",
+"num": 8,
+"grupo": "Em",
+"titulo": "Heme aquí",
+"tono": "Em",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 9,
+"grupo": "Em",
+"titulo": "La grandeza del Señor",
+"tono": "Em",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 10,
+"grupo": "Em",
+"titulo": "Demos con pandero",
+"tono": "Em",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 11,
+"grupo": "Em",
+"titulo": "Yo haré una fiesta",
+"tono": "Em → Gm",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 12,
+"grupo": "Em",
+"titulo": "Yo me alegré",
+"tono": "Em",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 13,
+"grupo": "Em",
+"titulo": "Tú has sido fiel",
+"tono": "Em",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 14,
+"grupo": "Em",
+"titulo": "Tú me reivindicarás",
+"tono": "Em",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 15,
+"grupo": "Em",
+"titulo": "Así como María",
+"tono": "Em",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 16,
+"grupo": "Em",
+"titulo": "Aplaudid y cantemos juntos",
+"tono": "Em",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 17,
+"grupo": "Em",
+"titulo": "Ya viene la recompensa",
+"tono": "Em",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 18,
+"grupo": "Em",
+"titulo": "Cántico nuevo",
+"tono": "Em",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 19,
+"grupo": "Em",
+"titulo": "Yo tengo gozo",
+"tono": "Em",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 20,
+"grupo": "Em",
+"titulo": "Le llaman guerrero",
+"tono": "Em",
+"autor": "",
+"nota": "marcha"
+},
+{
+"tipo": "alabanza",
+"num": 21,
+"grupo": "Em",
+"titulo": "Entonces la iglesia",
+"tono": "Em",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 22,
+"grupo": "Em",
+"titulo": "La casa del herrero",
+"tono": "Em",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 23,
+"grupo": "Em",
+"titulo": "Salmo 86",
+"tono": "Em",
+"autor": "Jorge Jaenz",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 24,
+"grupo": "Em",
+"titulo": "Oh Señor, en tu presencia",
+"tono": "Em, a veces Gm",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 25,
+"grupo": "Gm",
+"titulo": "Jehová Gibbor",
+"tono": "Gm",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 26,
+"grupo": "Gm",
+"titulo": "Quién es como tú, oh Dios",
+"tono": "Gm → Am",
+"autor": "Jorge Jaenz",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 27,
+"grupo": "Gm",
+"titulo": "Me deleito en tu amor",
+"tono": "Gm",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 28,
+"grupo": "Gm",
+"titulo": "Abrió el mar",
+"tono": "Gm → Am",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 29,
+"grupo": "Gm",
+"titulo": "Pronto iré a la ciudad",
+"tono": "Gm",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 30,
+"grupo": "Gm",
+"titulo": "Cantad a Jehová",
+"tono": "Gm",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 31,
+"grupo": "Gm",
+"titulo": "Hay gran voz",
+"tono": "Gm",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 32,
+"grupo": "Am",
+"titulo": "Mesa",
+"tono": "Am",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 33,
+"grupo": "Am",
+"titulo": "Mi copa está rebosando",
+"tono": "Am",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 34,
+"grupo": "Am",
+"titulo": "Me gozaré",
+"tono": "Am",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 35,
+"grupo": "Am",
+"titulo": "Y todo su pueblo gritó",
+"tono": "Am",
+"autor": "Billy Bunster",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 36,
+"grupo": "Am",
+"titulo": "Compostura",
+"tono": "Am",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 37,
+"grupo": "Am",
+"titulo": "La voz de mi amado",
+"tono": "Am",
+"autor": "",
+"nota": "desde \"Oh sulamita\""
+},
+{
+"tipo": "alabanza",
+"num": 38,
+"grupo": "Am",
+"titulo": "No hay santo como el Señor",
+"tono": "Am",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 39,
+"grupo": "Am",
+"titulo": "Los cielos se abren hoy",
+"tono": "Am",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 40,
+"grupo": "Am",
+"titulo": "El Señor es mi fuerza",
+"tono": "Am",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 41,
+"grupo": "Am",
+"titulo": "El Señor es mi escudo",
+"tono": "Am",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 42,
+"grupo": "Am",
+"titulo": "El Señor es mi Rey",
+"tono": "Am",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 43,
+"grupo": "Am",
+"titulo": "Hosanna / Bendito el que viene",
+"tono": "Am → Bm, a veces Em",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 44,
+"grupo": "Am",
+"titulo": "Extendiste tu mano / Grande eres Jehová",
+"tono": "Am",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 45,
+"grupo": "Am",
+"titulo": "Viene el día en que yo volaré",
+"tono": "Am",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 46,
+"grupo": "Am",
+"titulo": "Grande y fuerte",
+"tono": "Am",
+"autor": "Miel San Marcos",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 47,
+"grupo": "Am",
+"titulo": "Me libertó tu poder",
+"tono": "Am",
+"autor": "Ebenezer San Francisco",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 48,
+"grupo": "Am",
+"titulo": "Te amo, te amo",
+"tono": "Am",
+"autor": "Jorge Jaenz",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 49,
+"grupo": "Am",
+"titulo": "Yo me voy con Él",
+"tono": "Am",
+"autor": "Jorge Jaenz",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 50,
+"grupo": "Am",
+"titulo": "Toda la noche sin parar",
+"tono": "Am",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 51,
+"grupo": "Am",
+"titulo": "Salga de su cámara",
+"tono": "Am",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 52,
+"grupo": "Am",
+"titulo": "Espíritu de Dios",
+"tono": "Am",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 53,
+"grupo": "Am",
+"titulo": "Mayor es el que está conmigo",
+"tono": "Am",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 54,
+"grupo": "Am",
+"titulo": "Guerrero es Jehová",
+"tono": "Am",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 55,
+"grupo": "Am",
+"titulo": "Ya se oye el shofar / Ven, ven Señor",
+"tono": "Am",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 56,
+"grupo": "Am",
+"titulo": "Ven, ven amado",
+"tono": "Am",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 57,
+"grupo": "Am",
+"titulo": "Aleluya al Señor, exaltaré",
+"tono": "Am",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 58,
+"grupo": "Am",
+"titulo": "Ha exhibido su espada",
+"tono": "Am",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 59,
+"grupo": "Am",
+"titulo": "Está cayendo de su gloria",
+"tono": "Am",
+"autor": "",
+"nota": "de aquí caen a adoración"
+},
+{
+"tipo": "alabanza",
+"num": 60,
+"grupo": "Am",
+"titulo": "Joel 2:16",
+"tono": "Am",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 61,
+"grupo": "Am",
+"titulo": "Campamento celestial",
+"tono": "Am",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 62,
+"grupo": "Bm",
+"titulo": "Poderoso de Israel",
+"tono": "Bm",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 63,
+"grupo": "Bm",
+"titulo": "Cantan santo",
+"tono": "Bm → Cm",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 64,
+"grupo": "Bm",
+"titulo": "Libre soy",
+"tono": "Bm",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 65,
+"grupo": "Cm",
+"titulo": "Bueno es Dios",
+"tono": "Cm",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 66,
+"grupo": "Cm",
+"titulo": "Remolineando",
+"tono": "Cm",
+"autor": "Fernel Monroy",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 67,
+"grupo": "Cm",
+"titulo": "Como hizo David / Y ahora puedo",
+"tono": "Cm",
+"autor": "Ebenezer Guatemala",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 68,
+"grupo": "Cm",
+"titulo": "Cantos de liberación",
+"tono": "Cm",
+"autor": "Ebenezer San Francisco",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 69,
+"grupo": "Cm",
+"titulo": "Tan agradecido",
+"tono": "Cm",
+"autor": "Jorge Jaenz",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 70,
+"grupo": "Cm",
+"titulo": "Derrama de tu vino",
+"tono": "Cm",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 71,
+"grupo": "Cm",
+"titulo": "Aquí hay libertad",
+"tono": "Cm",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 72,
+"grupo": "Cm",
+"titulo": "Cuando pienso en lo mucho",
+"tono": "Cm → Dm",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 73,
+"grupo": "Cm",
+"titulo": "Fiesta, hoy hacemos una fiesta",
+"tono": "Cm",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 74,
+"grupo": "Cm",
+"titulo": "Sube, sube",
+"tono": "Cm",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 75,
+"grupo": "Cm",
+"titulo": "Magnífico",
+"tono": "Cm",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 76,
+"grupo": "Cm",
+"titulo": "Voz de Jehová con potencia",
+"tono": "Cm",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 77,
+"grupo": "Cm",
+"titulo": "Enemigos de la fe",
+"tono": "Cm",
+"autor": "",
+"nota": "Versión Mario Rivera"
+},
+{
+"tipo": "alabanza",
+"num": 78,
+"grupo": "Cm",
+"titulo": "Yo venceré",
+"tono": "Cm",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 79,
+"grupo": "Cm",
+"titulo": "Con alegría",
+"tono": "Cm",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 80,
+"grupo": "Sin tono",
+"titulo": "Cantaré al Señor por siempre",
+"tono": "",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 81,
+"grupo": "Sin tono",
+"titulo": "Gritos de júbilo",
+"tono": "",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 82,
+"grupo": "Sin tono",
+"titulo": "¿Dónde están?",
+"tono": "",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 83,
+"grupo": "Sin tono",
+"titulo": "Desierto en el paraíso",
+"tono": "",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 84,
+"grupo": "Sin tono",
+"titulo": "Melodía de unción",
+"tono": "",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "alabanza",
+"num": 85,
+"grupo": "Sin tono",
+"titulo": "Poderoso",
+"tono": "",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 1,
+"grupo": "",
+"titulo": "Hoy he venido",
+"tono": "A, a veces D",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 2,
+"grupo": "",
+"titulo": "Quiero llenar tu trono de alabanza",
+"tono": "",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 3,
+"grupo": "",
+"titulo": "Qué dulce es estar en tu presencia",
+"tono": "",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 4,
+"grupo": "",
+"titulo": "Santo es el Señor y digno de adoración",
+"tono": "",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 5,
+"grupo": "",
+"titulo": "No hay nadie como tú",
+"tono": "",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 6,
+"grupo": "",
+"titulo": "Después de los dones",
+"tono": "",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 7,
+"grupo": "",
+"titulo": "Bendeciré al Señor",
+"tono": "",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 8,
+"grupo": "",
+"titulo": "Estás aquí / Muestra tu gloria",
+"tono": "C, a veces Bb",
+"autor": "Julio Melgar",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 9,
+"grupo": "",
+"titulo": "Dios el más grande",
+"tono": "C",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 10,
+"grupo": "",
+"titulo": "Cuán grande es Él / Mi corazón entona la canción",
+"tono": "C",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 11,
+"grupo": "",
+"titulo": "Agnus Dei / Aleluya",
+"tono": "A",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 12,
+"grupo": "",
+"titulo": "Abba Padre",
+"tono": "Bb",
+"autor": "Jorge Jaenz",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 13,
+"grupo": "",
+"titulo": "La unción está obrando en mí",
+"tono": "",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 14,
+"grupo": "",
+"titulo": "Tú eres mi fuerza, tú eres mi ayuda",
+"tono": "",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 15,
+"grupo": "",
+"titulo": "Tú cuidas de mí",
+"tono": "F",
+"autor": "Jorge Jaenz",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 16,
+"grupo": "",
+"titulo": "Lléname",
+"tono": "F",
+"autor": "Jorge Jaenz",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 17,
+"grupo": "",
+"titulo": "Alas de paloma",
+"tono": "Am → Bm",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 18,
+"grupo": "",
+"titulo": "Creo en ti",
+"tono": "Bm",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 19,
+"grupo": "",
+"titulo": "Satisfecho estaré",
+"tono": "A",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 20,
+"grupo": "",
+"titulo": "Exáltate (Me postro ante ti)",
+"tono": "",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 21,
+"grupo": "",
+"titulo": "Exáltate, oh gran Cordero",
+"tono": "G → A",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 22,
+"grupo": "",
+"titulo": "Vivo para adorarte",
+"tono": "D",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 23,
+"grupo": "",
+"titulo": "Ya no soy esclavo",
+"tono": "",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 24,
+"grupo": "",
+"titulo": "No basta",
+"tono": "",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 25,
+"grupo": "",
+"titulo": "Yo quiero más de ti",
+"tono": "A",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 26,
+"grupo": "",
+"titulo": "No hay lugar más alto",
+"tono": "",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 27,
+"grupo": "",
+"titulo": "Cristo Jesús, eres mi plenitud",
+"tono": "A, a veces G",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 28,
+"grupo": "",
+"titulo": "Jeshua",
+"tono": "",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 29,
+"grupo": "",
+"titulo": "La bondad de Dios",
+"tono": "",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 30,
+"grupo": "",
+"titulo": "Hay momentos",
+"tono": "G",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 31,
+"grupo": "",
+"titulo": "Yo quiero entrar al Lugar Santo",
+"tono": "G",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 32,
+"grupo": "",
+"titulo": "La atmósfera",
+"tono": "A",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 33,
+"grupo": "",
+"titulo": "Amamos tu presencia",
+"tono": "",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 34,
+"grupo": "",
+"titulo": "Te adoro a ti",
+"tono": "Bb, a veces E",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 35,
+"grupo": "",
+"titulo": "A Él sea la gloria",
+"tono": "Bb",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 36,
+"grupo": "",
+"titulo": "Al estar ante ti",
+"tono": "",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 37,
+"grupo": "",
+"titulo": "Padre nuestro",
+"tono": "",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 38,
+"grupo": "",
+"titulo": "Soy un altar",
+"tono": "",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 39,
+"grupo": "",
+"titulo": "Dame de beber",
+"tono": "D",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 40,
+"grupo": "",
+"titulo": "Tu fidelidad",
+"tono": "D",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 41,
+"grupo": "",
+"titulo": "Santo por siempre",
+"tono": "",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 42,
+"grupo": "",
+"titulo": "De tal manera me amó",
+"tono": "C → D",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 43,
+"grupo": "",
+"titulo": "Si acaso se me olvida",
+"tono": "D",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 44,
+"grupo": "",
+"titulo": "Torre fuerte",
+"tono": "G",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 45,
+"grupo": "",
+"titulo": "Con mis manos levantadas",
+"tono": "G",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 46,
+"grupo": "",
+"titulo": "Rey glorioso",
+"tono": "",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 47,
+"grupo": "",
+"titulo": "Canto de los redimidos",
+"tono": "Bm",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 48,
+"grupo": "",
+"titulo": "Digno y santo",
+"tono": "",
+"autor": "Ingrid Rosario",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 49,
+"grupo": "",
+"titulo": "Dios de lo imposible",
+"tono": "",
+"autor": "Marco Barrientos",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 50,
+"grupo": "",
+"titulo": "Amo al Señor / Extendió su mano",
+"tono": "D",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 51,
+"grupo": "",
+"titulo": "Espíritu Santo",
+"tono": "",
+"autor": "Lowsan Melgar",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 52,
+"grupo": "",
+"titulo": "Yo te busco",
+"tono": "",
+"autor": "",
+"nota": ""
+},
+{
+"tipo": "adoracion",
+"num": 53,
+"grupo": "",
+"titulo": "Te adoramos",
+"tono": "Am",
+"autor": "",
+"nota": ""
+}
+]
