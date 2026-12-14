@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="firebase-config.js"></script>
-<script type="module" src="fb11.js"></script>
+<script type="module" src="fb12.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#e3a521">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -76,7 +76,7 @@ h2{font-size:22px;margin:0 0 10px}
 @media(max-width:600px){.stand{grid-template-columns:minmax(0,92px) minmax(0,1fr);gap:12px}.now{font-size:44px}.alt{font-size:15px;margin:2px 0 6px}.how{font-size:14px;padding:6px 10px}.mini .b{min-height:44px;padding:0 12px}.mini .main{min-width:0;flex:1}}
 .stand>.mini{grid-column:1/-1;margin-top:0;align-items:center}.mini .b{white-space:nowrap}.tq{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-weight:700;white-space:nowrap}.tq .b{min-width:44px;padding:0 10px}#tval{min-width:52px;text-align:center}
 @media(max-width:600px){.stand>.mini .main{flex:1 1 140px}.tq{margin-left:0;flex:1 1 100%;justify-content:center}}
-.vtabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+.vtabs{grid-template-columns:repeat(2,minmax(0,1fr))}
 .sbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
 .seg2{display:inline-flex;border:2px solid var(--ink);border-radius:12px;overflow:hidden}.seg2 .b{border:0;border-radius:0;min-height:44px}.seg2 .b[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .listbox{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px;margin-bottom:16px}
@@ -149,6 +149,25 @@ table.mx{border-collapse:separate;border-spacing:3px;font-size:14px;min-width:10
 .recl{font-weight:800;font-size:18px;display:flex;align-items:center;gap:8px}.dot{width:14px;height:14px;border-radius:50%;background:#e8432e;animation:bl 1s infinite}@keyframes bl{50%{opacity:.2}}
 .share{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px}.share .card{max-width:440px;width:100%}
 @media(max-width:600px){.vtabs .tab{font-size:14px}.lvb{min-height:48px;font-size:14px}.lvb small{font-size:10px}}
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;background:var(--card);border-top:2px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));box-shadow:0 -4px 14px rgba(0,0,0,.08)}
+.bnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:54px;border:0;background:none;color:var(--mute);font:700 12px Archivo,sans-serif;border-radius:12px;cursor:pointer}
+.bnav button span{font-size:22px;line-height:1.1;filter:grayscale(1);opacity:.75}.bnav button[aria-current=true]{color:var(--ink);background:color-mix(in srgb,var(--brass) 30%,transparent)}.bnav button[aria-current=true] span{filter:none;opacity:1}
+.bnav:not([data-staff="1"]) [data-nav=ens]{display:none}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+@media print{.bnav{display:none!important}}
+.top h1{font-size:26px;margin-bottom:8px}
+.stbl{display:flex;flex-direction:column;border:2px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:14px;background:var(--card)}
+.sth,.str{display:grid;grid-template-columns:28px minmax(0,1fr) 64px 56px;align-items:center;gap:8px;padding:8px 10px}
+.sth{font-size:12px;font-weight:800;color:var(--mute);border-bottom:2px solid var(--line)}.sth span:nth-child(n+3){text-align:center}
+.str{width:100%;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;min-height:58px}.str:first-of-type{border-top:0}.str:hover{background:color-mix(in srgb,var(--brass) 10%,transparent)}
+.str .nu{font-weight:800;color:var(--mute);text-align:center}.str .t{display:flex;flex-direction:column}.str .t small{color:var(--mute)}.str .t em{color:#c2311f;font-style:normal;font-weight:700}
+.str .p{text-align:center;font-weight:800;font-size:19px;color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent);border-radius:10px;padding:6px 0}.str .p i{font-style:normal;font-size:12px}.str .p.y{font-size:16px}
+.stbl:not(:has(.y)) .sth,.stbl:not(:has(.y)) .str{grid-template-columns:28px minmax(0,1fr) 64px}
+table.grid{border-collapse:separate;border-spacing:4px;min-width:100%}
+.grid th{font-size:12px;font-weight:800;color:var(--mute);text-align:center;padding:2px 4px;line-height:1.2}.grid tbody th{text-align:left;color:var(--ink);font-size:14px;position:sticky;left:0;background:var(--card);min-width:70px}
+.gc{text-align:center;vertical-align:top;border-radius:10px;background:color-mix(in srgb,var(--c) 16%,transparent);padding:6px 4px;min-width:76px}
+.gc b{display:block;color:var(--c);font-size:18px}.gc small{display:block;font-size:11px;line-height:1.25;color:var(--mute)}.gc .wk{color:#c2311f;font-weight:700}.gc .ew{color:#c2311f}
+.grid tr.tot .gc{outline:2px solid var(--c)}
 </style>
 </head>
 <body>
@@ -179,16 +198,15 @@ table.mx{border-collapse:separate;border-spacing:3px;font-size:14px;min-width:10
 </div>
 <section class="band top">
  <div class="wrap">
-  <h1>Práctica de alabanza</h1>
-  <div class="who"><span id="whoName"></span><button class="b wb" id="modeBtn" aria-pressed="false">Solo</button><button class="b wb" id="accBtn" hidden>Quién entró</button><button class="b wb" id="outBtn">Salir</button></div>
+  <h1>Alabanza</h1>
+  <div class="who"><span id="whoName"></span><button class="b wb" id="persBtn" hidden>Personas</button><button class="b wb" id="modeBtn" aria-pressed="false">Solo</button><button class="b wb" id="accBtn" hidden>Quién entró</button><button class="b wb" id="outBtn">Salir</button></div>
   <div id="grpp" class="gpanel" hidden><div id="grpBody"></div></div>
   <div id="accp" class="gpanel" hidden><div id="accBody"></div></div>
-  <div class="tabs vtabs" role="group" aria-label="Vista">
-   <button class="tab" data-v="prac">Practicar</button>
-   <button class="tab" data-v="sheet">Partituras y listas</button>
-   <button class="tab" data-v="team">Equipo</button>
-  </div>
   <div id="instwrap">
+  <div class="tabs vtabs" role="group" aria-label="Vista">
+   <button class="tab" data-v="prac">Notas y digitación</button>
+   <button class="tab" data-v="sheet">Partituras</button>
+  </div>
   <div class="tabs" role="group" aria-label="Instrumento">
    <button class="tab" data-i="sax">Sax alto</button>
    <button class="tab" data-i="tbn">Trombón</button>
@@ -269,6 +287,13 @@ table.mx{border-collapse:separate;border-spacing:3px;font-size:14px;min-width:10
  </div>
 </section>
 
+<nav id="bnav" class="bnav" aria-label="Menú">
+ <button data-nav="hoy"><span>🏠</span>Lista</button>
+ <button data-nav="rep"><span>🎵</span>Cantos</button>
+ <button data-nav="ens"><span>🎯</span>Ensayo</button>
+ <button data-nav="tab"><span>📊</span>Avance</button>
+ <button data-nav="metales"><span>🎺</span>Metales</button>
+</nav>
 <section class="band" id="teamv" hidden>
  <div class="wrap" id="team"><p class="note">Cargando el equipo…</p></div>
 </section>
@@ -603,7 +628,11 @@ function renderSheets(){if(view!='sheet')return;
  let ids;if(sheetMode=='list')ids=L.map(t=>SONGS.findIndex(s=>s.t==t)).filter(i=>i>=0);else ids=[song];
  box.innerHTML=ids.length?ids.map((si,k)=>sheetHTML(si,W,sheetMode=='list'?k+1:0)).join(''):'<p class="note">Agrega cantos a tu lista para verlos aquí en orden.</p>';
 }
-function setView(v){if(v=='team'&&!window.TEAM_OK)v='prac';view=v;saveL();document.querySelectorAll('.pv').forEach(e=>e.hidden=v!='prac');$('sheetv').hidden=v!='sheet';$('teamv').hidden=v!='team';$('instwrap').hidden=v=='team';document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==v));if(v!='prac')stop();if(v=='sheet')renderSheets();if(v=='team')dispatchEvent(new Event('team-show'))}
+let lastMet='prac';
+function setView(v){if(v=='team'&&!window.TEAM_OK)v='prac';if(v!='team')lastMet=v;view=v;saveL();document.querySelectorAll('.pv').forEach(e=>e.hidden=v!='prac');$('sheetv').hidden=v!='sheet';$('teamv').hidden=v!='team';$('instwrap').hidden=v=='team';document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==v));if(v!='prac')stop();if(v=='sheet')renderSheets();if(v=='team')dispatchEvent(new Event('team-show'));if(window.TEAM)TEAM.sync();else navMark()}
+function navMark(){document.querySelectorAll('#bnav [data-nav]').forEach(b=>b.setAttribute('aria-current',String(view!='team'&&b.dataset.nav=='metales')))}
+$('bnav').onclick=e=>{const b=e.target.closest('[data-nav]');if(!b)return;const t=b.dataset.nav;if(t=='metales'){setView(lastMet);scrollTo(0,0);return}if(!window.TEAM_OK){alert('El equipo necesita internet. Revisa tu conexión.');return}setView('team');TEAM.go(t)};
+$('persBtn').onclick=()=>{if(window.TEAM_OK){setView('team');TEAM.go('adm')}};
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
 document.querySelectorAll('[data-nm]').forEach(b=>b.onclick=()=>{nameMode=b.dataset.nm;saveL();renderSheets()});
 document.querySelectorAll('[data-sm]').forEach(b=>b.onclick=()=>{sheetMode=b.dataset.sm;saveL();renderSheets()});
@@ -631,7 +660,7 @@ function whoBar(){
  $('whoName').textContent=ME.nombre?'👤 '+ME.nombre+(ME.pid||ME.google?'':' (invitado)'):'';
  $('modeBtn').textContent=G.code?'En grupo · '+G.code:'Solo';
  $('modeBtn').setAttribute('aria-pressed',!!G.code);
- $('accBtn').hidden=!(fbOk()&&(ME.rol=='admin'||ADMINS.includes(ME.nombre.toLowerCase().trim())));
+ $('accBtn').hidden=!(fbOk()&&(ME.rol=='admin'||ADMINS.includes(ME.nombre.toLowerCase().trim())));$('persBtn').hidden=ME.rol!='admin';
 }
 function grpPanel(){
  const on=!!G.code,box=$('grpBody');
@@ -692,14 +721,14 @@ function afterLogin(){whoBar();
  if(fbOk())go();else addEventListener('fb-ready',go,{once:true})}
 $('outBtn').onclick=async()=>{if(!confirm('¿Cerrar sesión? Te volverá a pedir usuario y contraseña.'))return;if(G.code)leaveG();try{localStorage.removeItem('alab_pw');localStorage.removeItem('alab_me')}catch(_){}if(fbOk()&&(ME.pid||ME.google))await FB.logout();location.reload()};
 // Puente para el módulo del Equipo (equipo.js)
-window.ALAB={me:()=>ME,songs:()=>SONGS,esc,INST,setView,
+window.ALAB={me:()=>ME,songs:()=>SONGS,esc,INST,setView,view:()=>view,
  goSong(t){const i=SONGS.findIndex(x=>x.t==t);if(i<0)return false;stop();song=i;part=999;shift=0;$('tr').value=0;setOrig();save();render();setView('prac');scrollTo({top:0,behavior:'smooth'});return true}};
 dispatchEvent(new Event('alab-ready'));
 addEventListener('pagehide',()=>{if(G.code&&fbOk())FB.leave(G.code)});
 
 }
 </script>
-<script type="module" src="equipo11.js"></script>
+<script type="module" src="equipo12.js"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})</script>
 </body>
 </html>
