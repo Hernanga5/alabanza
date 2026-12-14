@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="firebase-config.js"></script>
-<script type="module" src="fb13.js"></script>
+<script type="module" src="fb14.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#e3a521">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -89,7 +89,7 @@ h2{font-size:22px;margin:0 0 10px}
 .staff .clef{font:40px "Apple Symbols","Noto Music","Segoe UI Symbol",serif;fill:#111}.staff .clef.fa{font-size:30px}.staff .acc{font:15px "Apple Symbols","Noto Music","Segoe UI Symbol",serif;fill:#111}.staff .nn{font:700 11px Archivo,sans-serif;text-anchor:middle;fill:#b3261e}.staff .tri{font:italic 700 10px serif;text-anchor:middle;fill:#111}
 @media print{body{background:#fff}.top,.pv,.sbar,.listbox{display:none!important}#sheetv{display:block!important;padding:0}.page{box-shadow:none;margin:0;padding:0 0 10px;break-after:page}.page:last-child{break-after:auto}}
 .lrow.lr1 select{flex:1 1 100%}.lrow.lr1 .b{flex:1}
-.who{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:-4px 0 12px;font-weight:700}.who #whoName{margin-right:auto}
+.who #whoName{cursor:pointer;text-decoration:underline dotted}.who{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:-4px 0 12px;font-weight:700}.who #whoName{margin-right:auto}
 .wb{min-height:40px!important;padding:0 14px!important;border-color:#1a1510!important;background:rgba(255,255,255,.55)!important;color:#1a1510!important}.wb[aria-pressed=true]{background:#1a1510!important;color:#fff!important}
 .gpanel{background:#fffdf7;color:#1a1510;border-radius:14px;padding:14px;margin:0 0 12px;border:2px solid #1a1510}.gpanel .note{color:#6d6253}
 .gcode{font-size:20px;margin:0 0 6px}.gcode b{letter-spacing:4px;font-size:26px}.gh{margin:12px 0 4px;font-size:16px}.gmem{margin:0 0 10px;padding-left:18px}.gmem small{color:#6d6253}
@@ -183,13 +183,20 @@ table.mtx{border-collapse:separate;border-spacing:0;min-width:100%;font-size:14p
 .selb{width:34px;height:34px;border-radius:50%;border:2px solid var(--ink);background:var(--card);color:#fff;font:800 14px Archivo,sans-serif;cursor:pointer}.selb.on{background:var(--red);border-color:var(--red)}
 .selbar{position:fixed;left:8px;right:8px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:41;display:flex;gap:8px;align-items:center;background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 10px;box-shadow:0 6px 18px rgba(0,0,0,.3)}.selbar span{flex:1}.selbar .b.sm{border-color:var(--bg);background:transparent;color:var(--bg)}
 .chips.tonos{margin-top:0}.chips.tonos .chip{min-height:36px;padding:0 12px}
+.autob{background:color-mix(in srgb,var(--brass) 18%,transparent);border-radius:14px;padding:10px 12px;margin:10px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.autob>b{width:100%}.autob .chip{min-height:36px;padding:0 12px}.autob .row{width:100%;margin-top:4px}
+.blist li{padding:6px 0}.blist li>span:first-child{flex:1;min-width:0}.blist .lb{flex:0 0 auto}.blist .ln{display:inline-block;min-width:22px;color:var(--mute)}.blist .lsec{display:block;font-weight:800;color:var(--mute);font-size:13px;border-top:0;padding-top:10px}
+.sugc{border-color:var(--brass)}.sgb{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:8px 10px;margin:6px 0;font:inherit;cursor:pointer;min-height:52px}
+.sgb .plus{flex:0 0 32px;height:32px;border-radius:50%;background:var(--red);color:#fff;font-weight:800;font-size:20px;display:flex;align-items:center;justify-content:center}.sgb small{color:var(--mute)}.sgb .why{color:#2e7d32;font-weight:600}
+.stickyb{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));background:var(--card);padding:8px 0;margin-top:12px;z-index:5}
+.lv.cal{grid-template-columns:repeat(6,minmax(0,1fr))}.lv.cal .lvb{font-size:18px}
+.evf{border-top:2px solid var(--line);padding-top:8px}
 </style>
 </head>
 <body>
 <div id="gate" style="position:fixed;inset:0;z-index:99;background:#e3a521;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto">
  <form id="gform" style="background:#fffdf7;color:#1a1510;border-radius:18px;padding:26px 22px;width:100%;max-width:360px;box-shadow:0 8px 0 rgba(0,0,0,.18)">
   <h2 style="margin:0 0 6px;font-size:26px">Práctica de alabanza</h2>
-  <p id="gintro" style="margin:0 0 16px">Entra con el usuario y la contraseña que te dio Gabriel.</p>
+  <p id="gintro" style="margin:0 0 16px">Entra con el usuario y la contraseña que te dio Gabriel. No necesitas correo ni cuenta de Google.</p>
   <div id="gacct">
    <label for="guser" style="font-weight:700" id="guserl">Usuario</label>
    <input id="guser" autocomplete="username" autocapitalize="none" spellcheck="false" class="gfield">
@@ -516,7 +523,7 @@ try{const ro=new ResizeObserver(()=>document.documentElement.style.setProperty('
   const ok=d=>{g('gate').remove();res(d)};
   let guest=false,adminG=false;
   let adm=false;const amode=()=>{adm=true;guest=false;g('gacct').hidden=false;g('gguest').hidden=true;g('gintro').innerHTML='<b>Administrador.</b> Entra con tu Gmail y una contraseña. La primera vez, invéntala: te llegará un correo para confirmar.';g('guserl').textContent='Tu Gmail';g('guser').value='gabyosigabyosi@gmail.com';g('gpwl').textContent='Contraseña de administrador';g('gpw').value='';g('gswap').textContent='Volver a entrar con usuario';g('gadm').hidden=true;g('gerr').textContent=''};
-  const mode=x=>{adm=false;g('gadm').hidden=false;g('guserl').textContent='Usuario';guest=x;g('gacct').hidden=x;g('gguest').hidden=!x;g('gintro').textContent=x?'Escribe tu nombre y la contraseña del ministerio.':'Entra con el usuario y la contraseña que te dio Gabriel.';g('gswap').textContent=x?'Tengo usuario y contraseña':'Entrar con la contraseña del ministerio (sin cuenta)';g('gpwl').textContent=x?'Contraseña del ministerio':'Contraseña';g('gerr').textContent=''};
+  const mode=x=>{adm=false;g('gadm').hidden=false;g('guserl').textContent='Usuario';guest=x;g('gacct').hidden=x;g('gguest').hidden=!x;g('gintro').textContent=x?'Escribe tu nombre y la contraseña del ministerio.':'Entra con el usuario y la contraseña que te dio Gabriel. No necesitas correo ni cuenta de Google.';g('gswap').textContent=x?'Tengo usuario y contraseña':'Entrar con la contraseña del ministerio (sin cuenta)';g('gpwl').textContent=x?'Contraseña del ministerio':'Contraseña';g('gerr').textContent=''};
   let saved=null,me={};try{saved=localStorage.getItem('alab_pw');me=JSON.parse(localStorage.getItem('alab_me')||'{}')}catch(_){}
   if(me.nombre)g('gname').value=me.nombre;if(me.inst)g('ginst').value=me.inst;if(me.usuario)g('guser').value=me.usuario;if(me.nombre&&!me.pid&&!me.google)mode(true);if(!me.nombre)saved=null;
   g('gswap').onclick=e=>{e.preventDefault();mode(adm?false:!guest)};
@@ -647,6 +654,7 @@ let lastMet='prac';
 function setView(v){if(v=='team'&&!window.TEAM_OK)v='prac';if(v!='team')lastMet=v;view=v;saveL();document.querySelectorAll('.pv').forEach(e=>e.hidden=v!='prac');$('sheetv').hidden=v!='sheet';$('teamv').hidden=v!='team';$('instwrap').hidden=v=='team';document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==v));if(v!='prac')stop();if(v=='sheet')renderSheets();if(v=='team')dispatchEvent(new Event('team-show'));if(window.TEAM)TEAM.sync();else navMark()}
 function navMark(){document.querySelectorAll('#bnav [data-nav]').forEach(b=>b.setAttribute('aria-current',String(view!='team'&&b.dataset.nav=='metales')))}
 $('bnav').onclick=e=>{const b=e.target.closest('[data-nav]');if(!b)return;const t=b.dataset.nav;if(t=='metales'){setView(lastMet);scrollTo(0,0);return}if(!window.TEAM_OK){alert('El equipo necesita internet. Revisa tu conexión.');return}setView('team');TEAM.go(t)};
+$('whoName').onclick=()=>{if(window.TEAM_OK&&(ME.pid||ME.google)){setView('team');TEAM.go('perfil')}};
 $('persBtn').onclick=()=>{if(window.TEAM_OK){setView('team');TEAM.go('adm')}};
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
 document.querySelectorAll('[data-nm]').forEach(b=>b.onclick=()=>{nameMode=b.dataset.nm;saveL();renderSheets()});
@@ -743,7 +751,7 @@ addEventListener('pagehide',()=>{if(G.code&&fbOk())FB.leave(G.code)});
 
 }
 </script>
-<script type="module" src="equipo13.js"></script>
+<script type="module" src="equipo14.js"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})</script>
 </body>
 </html>

@@ -58,15 +58,29 @@ service cloud.firestore {
     match /usuarios/{pid} {
       allow read: if member();
       allow write: if admin();
+      // Cada quien puede cambiar su nombre y sus instrumentos
+      allow update: if member() && !gAdmin() && myPid() == pid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nombre', 'insts']);
     }
     // Repertorio y listas del domingo
     match /cantos/{cid} {
       allow read: if member();
       allow write: if lider();
+      // Si todo el equipo arma listas, pueden agregar cantos nuevos desde la lista
+      allow create: if member()
+        && get(/databases/$(database)/documents/config/ajustes).data.get('listasTodos', false) == true;
     }
     match /listas/{lid} {
       allow read: if member();
-      allow write: if lider();
+      allow write: if lider() || (member()
+        && get(/databases/$(database)/documents/config/ajustes).data.get('listasTodos', false) == true);
+    }
+    // Calificaciones tipo boleta: el encargado evalúa; cada músico se autoevalúa y ve solo las suyas
+    match /evals/{id} {
+      allow read: if staff() || (member() && !gAdmin() && resource.data.pid == myPid());
+      allow create: if staff() || (member() && !gAdmin()
+        && request.resource.data.pid == myPid() && request.resource.data.auto == true);
+      allow delete: if staff();
     }
     // Adornos grabados: admin o el encargado de ese instrumento
     match /adornos/{aid} {

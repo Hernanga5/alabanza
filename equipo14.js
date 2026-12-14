@@ -51,7 +51,9 @@ const unsubs=[];
 function start(){
  if(S.on||!window.FB)return;S.on=true;
  const L=(c,k,w)=>unsubs.push(FB.listen(c,docs=>{if(k=='av'||k=='cf'){S[k]={};docs.forEach(d=>S[k][d.id]=d)}else S[k]=docs;draw()},w,e=>{S.msg='No se pudo leer '+c+' ('+(e.code||e)+').';draw()}));
- L('usuarios','users');L('cantos','cantos');L('listas','listas');L('adornos','adornos');L('avance','av');L('confirma','cf');
+ L('usuarios','users');
+ const evL=docs=>{S.ev={};docs.forEach(d=>S.ev[d.id]=d);draw()};
+ if(isStaff())unsubs.push(FB.listen('evals',evL,null,()=>{}));else if(S.me.pid)unsubs.push(FB.listen('evals',evL,['pid','==',S.me.pid],()=>{}));L('cantos','cantos');L('listas','listas');L('adornos','adornos');L('avance','av');L('confirma','cf');
  const cut=new Date(Date.now()-120*864e5);const cs=cut.getFullYear()+'-'+String(cut.getMonth()+1).padStart(2,'0')+'-'+String(cut.getDate()).padStart(2,'0');
  const merge=docs=>{docs.forEach(d=>S.err[d.id]=d);draw()};
  unsubs.push(FB.listen('errores',docs=>{for(const k in S.err)if(S.err[k].fecha>=cs&&!docs.find(d=>d.id==k))delete S.err[k];merge(docs)},['fecha','>=',cs]));
@@ -73,14 +75,14 @@ function render(){
  if(S.tab=='ens'&&!isStaff())S.tab='hoy';if(S.tab=='adm'&&!isAdmin())S.tab='hoy';
  let h='';
  if(S.msg)h+=`<p class="tmsg" role="alert">${esc(S.msg)} <button class="b sm" data-act="msgx">✕</button></p>`;
- try{h+=({hoy:vHoy,rep:vRep,tab:vTab,ens:vEns,adm:vAdm}[S.tab]||vHoy)()}catch(e){console.error(e);h+='<p class="note">Error al mostrar: '+esc(e.message)+'</p>'}
+ try{h+=({hoy:vHoy,rep:vRep,tab:vTab,ens:vEns,adm:vAdm,perfil:vPerfil}[S.tab]||vHoy)()}catch(e){console.error(e);h+='<p class="note">Error al mostrar: '+esc(e.message)+'</p>'}
  const y=scrollY;root.innerHTML=h;scrollTo(0,y);
  afterRender();
 }
 // Menú de abajo (lo pinta index.html; aquí solo se marca y se esconden opciones según el rol)
 function navSync(){const n=document.getElementById('bnav');if(!n)return;n.dataset.staff=isStaff()?'1':'';n.dataset.admin=isAdmin()?'1':'';
  const v=window.ALAB&&ALAB.view&&ALAB.view();n.querySelectorAll('[data-nav]').forEach(b=>b.setAttribute('aria-current',v=='team'?String(b.dataset.nav==S.tab):String(b.dataset.nav=='metales'&&v!='team')))}
-window.TEAM={go(t){S.tab=t;S.edit=null;S.canto=null;stopRec();render();scrollTo(0,0)},sync:()=>navSync()};
+window.TEAM={go(t){S.tab=t;S.edit=null;S.canto=null;S.evf=null;S.bol=null;S.pf=null;stopRec();render();scrollTo(0,0)},sync:()=>navSync()};
 
 // Tabla de cantos con su %
 function songTable(cs,ppl,num){const me=S.me;
@@ -92,7 +94,7 @@ function songTable(cs,ppl,num){const me=S.me;
 function vHoy(){
  const l=nextList(),me=S.me;let h='';
  if(S.edit&&S.edit.k=='lista')return vListaEdit();
- if(!l){h+=`<div class="card"><h2>No hay lista próxima</h2><p class="note">Cuando se publique la lista del domingo, aquí la verás con tiempo para ensayar.</p>${isLider()?'<button class="b main" data-act="lnew">+ Publicar lista</button>':''}</div>`}
+ if(!l){h+=`<div class="card"><h2>No hay lista próxima</h2><p class="note">Cuando se publique la lista del domingo, aquí la verás con tiempo para ensayar.</p>${canList()?'<button class="b main" data-act="lnew">+ Nueva lista</button>':''}</div>`}
  else{
   const ppl=plays(l),cs=(l.cantos||[]).map(cById).filter(Boolean),falta=dias(hoy(),l.fecha),an=anticip(l);
   const rs=cs.map(c=>[c,ready(c.id,ppl)]),tot=avg(rs.map(([,r])=>r.avg??0));
@@ -102,13 +104,13 @@ function vHoy(){
    <div class="big" style="background:${pctC(tot)};color:#fff"><b>${tot??'—'}<small style="color:#fff">%</small></b><small style="color:#fff">equipo</small></div></div>
    <p class="verd ${ver[1]}">${ver[0]}</p>
    <p class="note">${an!=null?`Publicada con <b style="color:${an>=META_DIAS?'#2e7d32':'#c2311f'}">${an} día${an==1?'':'s'}</b> de anticipación (meta: ${META_DIAS}). `:''}Tocan ${ppl.length}.</p>
-   ${isLider()?`<div class="row"><button class="b sm" data-act="ledit" data-id="${l.id}">Editar lista</button><button class="b sm" data-act="lnew">+ Otra lista</button></div>`:''}</div>`;
+   ${canList()?`<div class="row"><button class="b sm" data-act="ledit" data-id="${l.id}">Editar lista</button><button class="b sm" data-act="lnew">+ Otra lista</button></div>`:''}</div>`;
   h+=songTable(cs,ppl,true);
  }
  if(me.pid){const mine=openErrs(e=>e.pid==me.pid||(!e.pid&&e.inst&&(uById(me.pid)?.insts||[]).includes(e.inst)));
   if(mine.length)h+=`<div class="card"><h3>Lo que te toca corregir (${mine.length})</h3>${mine.slice(0,12).map(errRow).join('')}</div>`}
  const past=pastLists().slice(0,6);
- if(past.length)h+=`<details class="card"><summary><b>Listas anteriores</b></summary>${past.map(l=>`<p>${esc(fCorta(l.fecha))} · ${esc(l.titulo||'')} · ${(l.cantos||[]).length} cantos${anticip(l)!=null?' · '+anticip(l)+' días de anticipación':''} ${isLider()?`<button class="b sm" data-act="ledit" data-id="${l.id}">Editar</button>`:''}</p>`).join('')}</details>`;
+ if(past.length)h+=`<details class="card"><summary><b>Listas anteriores</b></summary>${past.map(l=>`<p>${esc(fCorta(l.fecha))} · ${esc(l.titulo||'')} · ${(l.cantos||[]).length} cantos${anticip(l)!=null?' · '+anticip(l)+' días de anticipación':''} ${canList()?`<button class="b sm" data-act="ledit" data-id="${l.id}">Editar</button>`:''}</p>`).join('')}</details>`;
  if(me.pid)h+=`<p class="note" style="margin-top:18px"><button class="b sm" data-act="mypw">Cambiar mi contraseña</button></p>`;
  return h;
 }
@@ -117,21 +119,60 @@ function errRow(e){const c=cById(e.canto),u=e.pid&&uById(e.pid);
  <div class="row">${S.me.pid&&e.pid==S.me.pid&&!e.practicado&&!e.resuelto?`<button class="b sm" data-act="eprac" data-id="${e.id}">Ya lo practiqué</button>`:''}${isStaff()&&!e.resuelto?`<button class="b sm" data-act="eok" data-id="${e.id}">✓ Corregido</button>`:''}${isStaff()?`<button class="b sm" data-act="edel" data-id="${e.id}" aria-label="Borrar">🗑</button>`:''}</div></div>`}
 
 const itTitle=id=>id.startsWith('new:')?id.slice(4):(cById(id)?.titulo||'(borrado)');
+const canList=()=>isLider()||!!S.listasTodos;
+// ---- Sugerencias: historial de listas + tonos ----
+let SUG=null;fetch('sugerencias.json').then(r=>r.json()).then(j=>{SUG=j;draw()}).catch(()=>{});
+const skey=c=>c&&c.num&&c.tipo?(c.tipo=='adoracion'?'D':'A')+c.num:null;
+const byKey=k=>S.cantos.find(c=>skey(c)==k);
+const KORD=['Dm','Em','Gm','Am','Bm','Cm'];
+const keys=c=>{const t=(c&&c.tono)||'';const main=t.split(',')[0];const ks=main.split(/→|->| a /).map(x=>tonoBase(x.trim())).filter(Boolean);return{ini:ks[0]||'',fin:ks[ks.length-1]||''}};
+function recentIds(excl){return S.listas.filter(l=>l.id!=excl).sort((a,b)=>b.fecha.localeCompare(a.fecha)).slice(0,2).flatMap(l=>l.cantos||[])}
+function sugFor(prevId,list,tipo,excl){
+ const prev=prevId&&!prevId.startsWith('new:')?cById(prevId):null,pk=skey(prev),hist=(SUG&&pk&&SUG.sigue[pk])||{},used=new Set(list),rec=new Set(recentIds(excl)),ppl=active();
+ const pkk=keys(prev),nextK=pkk.fin&&KORD.includes(pkk.fin)?KORD[(KORD.indexOf(pkk.fin)+1)%KORD.length]:'';
+ let run=0;for(let i=list.length-1;i>=0;i--){const x=cById(list[i]);if(x&&keys(x).fin==pkk.fin&&(x.tipo||'alabanza')==(prev?.tipo||'alabanza'))run++;else break}
+ const sameB=run>=4?-2:run>=3?0:3,upB=run>=3?4:1.5;
+ const out=[];
+ for(const c of S.cantos){if(used.has(c.id))continue;if(tipo&&(c.tipo||'alabanza')!=tipo)continue;
+  let sc=0;const why=[];const h=hist[skey(c)]||0;
+  if(h){sc+=4+h*2;why.push(`🔁 ${h} ${h==1?'vez':'veces'} después`)}
+  const ck=keys(c);
+  if(prev&&pkk.fin&&ck.ini==pkk.fin){sc+=sameB;why.push('mismo tono '+ck.ini)}
+  else if(prev&&nextK&&ck.ini==nextK){sc+=upB;why.push('sube a '+ck.ini)}
+  else if(prev&&pkk.fin&&ck.ini&&(c.tipo||'alabanza')=='alabanza'&&(prev.tipo||'alabanza')=='alabanza')sc-=1;
+  if(prev&&/adoraci/i.test(prev.nota||'')&&c.tipo=='adoracion'){sc+=3;why.push('cae a adoración')}
+  if(prev&&c.nota&&norm(c.nota).includes(norm(prev.titulo).split(' / ')[0].slice(0,12))){sc+=5;why.push('puente')}
+  const r=ready(c.id,ppl).avg;if(r!=null){sc+=r/60;if(r>=85)why.push('el equipo se la sabe')}
+  if(rec.has(c.id)){sc-=1.5;why.push('se tocó hace poco')}
+  if(!prev&&SUG){const f=SUG.listas.filter(l=>l[0]==skey(c)).length;if(f){sc+=f;why.push(`abre ${f} ${f==1?'lista':'listas'}`)}}
+  out.push({c,sc,why})}
+ return out.sort((a,b)=>b.sc-a.sc)}
+function autoList(nA,nD,excl,base){const L=(base||[]).slice();const pick=arr=>{const top=arr.slice(0,3).filter(x=>x.sc>0);if(!top.length)return arr[0];const w=top.map(x=>x.sc),t=w.reduce((a,b)=>a+b,0);let r=Math.random()*t;for(let i=0;i<top.length;i++){r-=w[i];if(r<=0)return top[i]}return top[0]};
+ const cnt=t=>L.filter(id=>(cById(id)?.tipo||'alabanza')==t).length;
+ let guard=0;while(cnt('alabanza')<nA&&guard++<40){const s=sugFor(L[L.length-1],L,'alabanza',excl);if(!s.length)break;L.push(pick(s).c.id)}
+ guard=0;while(cnt('adoracion')<nD&&guard++<40){const s=sugFor(L[L.length-1],L,'adoracion',excl);if(!s.length)break;L.push(pick(s).c.id)}
+ return L}
 function vListaEdit(){const E=S.edit.d;
- const sel=new Set(E.cantos),pick=S.cantos.slice().sort((a,b)=>a.titulo.localeCompare(b.titulo,'es'));
- const brass=window.ALAB?ALAB.songs().map(x=>x.t):[],sug=[...new Set([...pick.map(c=>c.titulo),...brass])].sort((a,b)=>a.localeCompare(b,'es'));
- return`<div class="card"><h2>${E.id?'Editar lista':'Publicar lista'}</h2>
+ const q=norm(S.lq||''),last=E.cantos[E.cantos.length-1],lastT=last?itTitle(last):'';
+ const wantD=E.cantos.some(id=>cById(id)?.tipo=='adoracion')||(last&&/adoraci/i.test(cById(last)?.nota||''));
+ const sug=sugFor(last,E.cantos,S.lsTipo||(wantD?'adoracion':null),E.id).slice(0,8);
+ const res=q?S.cantos.filter(c=>!E.cantos.includes(c.id)&&(norm(c.titulo).includes(q)||norm(c.autor).includes(q))).sort((a,b)=>(a.orden??9999)-(b.orden??9999)).slice(0,12):[];
+ let lastTipo='';
+ return`<div class="card"><h2>${E.id?'Editar lista':'Nueva lista'}</h2>
  <div class="row"><label class="lab" style="flex:1 1 150px">Fecha<input type="date" class="tin" id="lfe" value="${esc(E.fecha)}"></label>
  <label class="lab" style="flex:2 1 200px">Nombre<input class="tin" id="lti" value="${esc(E.titulo)}" placeholder="Servicio dominical"></label></div>
- <label class="lab">Escribe un canto y toca Agregar<span class="row"><input class="tin" id="lnc" list="lsug" placeholder="Nombre del canto" autocomplete="off" style="flex:1 1 200px"><button class="b main" data-act="ltyp">Agregar</button></span></label>
- <datalist id="lsug">${sug.map(t=>`<option value="${esc(t)}">`).join('')}</datalist>
- <p class="note">Puede ser cualquier canto. Si no está en Cantos, se agrega solo al guardar la lista.</p>
- <h3>Orden de la lista</h3><ol class="litems">${E.cantos.map((id,k)=>`<li><span>${k+1}. ${esc(itTitle(id))}${id.startsWith('new:')?' <span class="tag">nuevo</span>':''}</span><span class="lb"><button class="b sm" data-act="lup" data-k="${k}" aria-label="Subir">↑</button><button class="b sm" data-act="ldn" data-k="${k}" aria-label="Bajar">↓</button><button class="b sm" data-act="lrm" data-k="${k}" aria-label="Quitar">✕</button></span></li>`).join('')||'<li class="note">Todavía no hay cantos en la lista.</li>'}</ol>
- ${pick.filter(c=>!sel.has(c.id)).length?`<details><summary class="lab">O tócalos de los que ya están en Cantos</summary><div class="chips">${pick.filter(c=>!sel.has(c.id)).map(c=>`<button class="chip" data-act="ladd" data-id="${c.id}">+ ${esc(c.titulo)}</button>`).join('')}</div></details>`:''}
- <h3>¿Quiénes tocan?</h3><div class="chips">${active().map(u=>`<label class="chip ck"><input type="checkbox" data-act="lmus" value="${u.id}"${!E.musicos.length||E.musicos.includes(u.id)?' checked':''}> ${esc(u.nombre)}</label>`).join('')||'<span class="note">Todavía no hay personas. Agrégalas en Personas.</span>'}</div>
- <div class="row" style="margin-top:14px"><button class="b main" data-act="lsave">Guardar y publicar</button><button class="b" data-act="cancel">Cancelar</button>${E.id?'<button class="b" data-act="ldel">Borrar lista</button>':''}</div></div>`}
+ <div class="autob"><b>⚡ Armar sugerida</b><span class="note">Alabanzas</span>${[6,8,10,12].map(n=>`<button class="chip${(S.nA||10)==n?' on':''}" data-act="nA" data-v="${n}">${n}</button>`).join('')}<span class="note">Adoraciones</span>${[2,3,4].map(n=>`<button class="chip${(S.nD||3)==n?' on':''}" data-act="nD" data-v="${n}">${n}</button>`).join('')}
+  <div class="row"><button class="b main" data-act="lauto">${E.cantos.length?'Rellenar lo que falta':'Armar lista'}</button>${E.cantos.length?'<button class="b" data-act="lredo">Otra sugerencia (desde cero)</button>':''}</div>
+  <p class="note">Sigue el orden en que ustedes ya tocan los cantos (sus listas anteriores), el tono (Dm → Em → Gm → Am → Bm → Cm), lo que el equipo ya se sabe y evita lo que se tocó las últimas 2 veces.</p></div>
+ <h3>La lista (${E.cantos.length})</h3><ol class="litems blist">${E.cantos.map((id,k)=>{const c=cById(id),t=c?.tipo||'alabanza';const hd=t!=lastTipo&&c?(lastTipo=t,`<li class="lsec">${t=='adoracion'?'Adoraciones':'Alabanzas'}</li>`):'';return hd+`<li><span><b class="ln">${k+1}</b> ${esc(itTitle(id))}${c&&c.tono?` <small class="note">${esc(c.tono)}</small>`:''}${id.startsWith('new:')?' <span class="tag">nuevo</span>':''}</span><span class="lb"><button class="b sm" data-act="lup" data-k="${k}" aria-label="Subir">↑</button><button class="b sm" data-act="ldn" data-k="${k}" aria-label="Bajar">↓</button><button class="b sm" data-act="lrm" data-k="${k}" aria-label="Quitar">✕</button></span></li>`}).join('')||'<li class="note">Vacía. Usa ⚡ Armar lista o agrega abajo.</li>'}</ol>
+ <div class="card sugc"><h3>${last?`Después de «${esc(lastT)}» puede ir:`:'Para empezar:'}</h3>
+  <div class="chips"><button class="chip${!S.lsTipo?' on':''}" data-act="lsT" data-v="">Auto</button><button class="chip${S.lsTipo=='alabanza'?' on':''}" data-act="lsT" data-v="alabanza">Alabanzas</button><button class="chip${S.lsTipo=='adoracion'?' on':''}" data-act="lsT" data-v="adoracion">Adoraciones</button></div>
+  ${sug.length?sug.map(x=>`<button class="sgb" data-act="ladd" data-id="${x.c.id}"><span class="plus">+</span><span><b>${esc(x.c.titulo)}</b> <small>${esc(x.c.tono||'')}</small><br><small class="why">${x.why.slice(0,3).map(esc).join(' · ')||'&nbsp;'}</small></span></button>`).join(''):'<p class="note">Carga el repertorio en Cantos para ver sugerencias.</p>'}</div>
+ <label class="lab">Buscar otro canto<input class="tin" id="lnc" type="search" placeholder="Escribe parte del nombre" value="${esc(S.lq||'')}" autocomplete="off"></label>
+ <div id="lres">${res.map(c=>`<button class="sgb" data-act="ladd" data-id="${c.id}"><span class="plus">+</span><span><b>${esc(c.titulo)}</b> <small>${esc(c.tono||'')}</small></span></button>`).join('')}${q&&!S.cantos.some(c=>norm(c.titulo)==q)?`<button class="sgb" data-act="ltyp"><span class="plus">+</span><span>Agregar «${esc(S.lq)}» como canto nuevo</span></button>`:''}</div>
+ <details><summary class="lab">¿Quiénes tocan? (${E.musicos.length||'todos'})</summary><div class="chips">${active().map(u=>`<label class="chip ck"><input type="checkbox" data-act="lmus" value="${u.id}"${!E.musicos.length||E.musicos.includes(u.id)?' checked':''}> ${esc(u.nombre)}</label>`).join('')||'<span class="note">Todavía no hay personas.</span>'}</div></details>
+ <div class="row stickyb"><button class="b main" data-act="lsave">Guardar y publicar</button><button class="b" data-act="cancel">Cancelar</button>${E.id?'<button class="b" data-act="ldel">Borrar</button>':''}</div></div>`}
 
-// --- Repertorio ---
 // ---------- Repertorio: tabla canto × instrumento ----------
 const norm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 /]/g,'').replace(/\s+/g,' ').trim();
 const parts=t=>{const n=norm(t);return[n,...n.split('/').map(x=>x.trim()).filter(Boolean)]};
@@ -166,7 +207,7 @@ function vRep(){
  <div class="chips" style="margin:10px 0 4px"><button class="chip${S.rt=='all'?' on':''}" data-act="rt" data-v="all">Todos (${S.cantos.length})</button><button class="chip${S.rt=='alabanza'?' on':''}" data-act="rt" data-v="alabanza">Alabanzas (${nAl})</button><button class="chip${S.rt=='adoracion'?' on':''}" data-act="rt" data-v="adoracion">Adoraciones (${nAd})</button><button class="chip${S.filt=='next'?' on':''}" data-act="filt" data-v="${S.filt=='next'?'all':'next'}">Próxima lista</button></div>
  ${tonos.length?`<div class="chips tonos"><span class="note">Tono:</span><button class="chip${!S.tono?' on':''}" data-act="tono" data-v="">Todos</button>${tonos.map(t=>`<button class="chip${S.tono==t?' on':''}" data-act="tono" data-v="${t}">${t}</button>`).join('')}</div>`:''}
  <div class="row" style="margin-bottom:8px"><label class="note" for="ro">Ordenar</label><select id="ro" class="tin" style="width:auto;flex:0 1 auto;min-height:40px;margin:0"><option value="lista"${S.ro=='lista'?' selected':''}>Como el repertorio</option><option value="bajo"${S.ro=='bajo'?' selected':''}>Los que menos se saben</option><option value="alto"${S.ro=='alto'?' selected':''}>Los que más se saben</option><option value="az"${S.ro=='az'?' selected':''}>A–Z</option></select>
- ${edit?`<button class="b sm${S.selMode?' main':''}" data-act="selmode">${S.selMode?'✓ Escogiendo para la lista':'☐ Armar lista del servicio'}</button>`:''}</div>`;
+ ${canList()?`<button class="b sm${S.selMode?' main':''}" data-act="selmode">${S.selMode?'✓ Escogiendo para la lista':'☐ Armar lista del servicio'}</button>`:''}</div>`;
  if(isAdmin()&&S.cantos.filter(c=>c.num).length<138)h+=`<div class="card"><b>Repertorio del ministerio (138 cantos)</b><p class="note">Carga las 85 alabanzas y 53 adoraciones con su tono. Los que ya existan no se duplican.</p><button class="b main" data-act="importar">Cargar repertorio</button></div>`;
  if(!S.cantos.length)return h+'<div class="empty">Todavía no hay cantos.</div>';
  h+=`<p class="note" style="margin:0 0 6px">${edit?'Toca un cuadro para marcar: <b style="color:#2e7d32">✓</b> se la sabe · <b style="color:#b7791f">½</b> a medias · <b style="color:#c2311f">✗</b> no · vacío. ':''}Los números salen del avance que marcan los músicos.</p>`;
@@ -218,6 +259,7 @@ function vCanto(c){
  if(me.pid){h+=`<div class="card"><h3>¿Cuánto te lo sabes tú? <small class="note">(el encargado lo confirma en el ensayo)</small></h3>
   ${secs.map(s=>{const v=yoSec(me.pid,c.id,s),o=okSec(me.pid,c.id,s);return`<div class="srow"><b class="sn">${esc(s)}</b><div class="lv">${NIV.map((n,k)=>`<button class="lvb${v===n?' on':''}" data-act="self" data-s="${esc(s)}" data-n="${n}" title="${NIVL[k]}">${n}%<small>${NIVL[k]}</small></button>`).join('')}</div>${o!=null?`<small class="okv" style="color:${pctC(o)}">Confirmado en ensayo: ${o}%</small>`:''}</div>`}).join('')}
   <p class="note">Tu total: <b>${yoPct(me.pid,c.id)??'—'}%</b>${okPct(me.pid,c.id)!=null?` · confirmado: <b>${okPct(me.pid,c.id)}%</b>`:''}</p></div>`}
+ h+=evCard(c,ppl);
  // Adornos
  h+=`<div class="card"><h3>Adornos para practicar</h3><div class="chips">${allI.map(i=>`<button class="chip${i==vi?' on':''}" data-act="vinst" data-v="${i}">${ICO[i]} ${INSTS[i]}${myI.includes(i)?' ★':''}${withA.has(i)?'':' <small>(0)</small>'}</button>`).join('')}</div>`;
  h+=ad.length?ad.map(a=>adCard(a)).join(''):`<div class="empty">Todavía no hay adornos de ${INSTS[vi]} para este canto.${canAdorno(vi)?'':' Cuando el encargado los grabe, aparecen aquí.'}</div>`;
@@ -258,10 +300,64 @@ function vAdornoNew(){const E=S.edit.d,c=cById(E.canto);
  <p id="aprog" class="note" role="status"></p>
  <button class="b" data-act="cancel">Cancelar</button></div>`}
 
+
+// ---------- Evaluaciones (como boleta de la escuela) ----------
+const CRIT=[['tiempo','Tiempo y ritmo'],['notas','Notas / acordes'],['adornos','Adornos y arreglos'],['memoria','Se la sabe sin ver'],['entradas','Entradas y cortes']];
+const CAL=[5,6,7,8,9,10];
+const calC=v=>v==null?'var(--mute)':v>=9?'#2e7d32':v>=7?'#b7791f':'#c2311f';
+const f1=v=>v==null?'—':(Math.round(v*10)/10).toFixed(1);
+const avgF=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+function evs(f){return Object.values(S.ev||{}).filter(f||(()=>true)).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')||(b.tsn||0)-(a.tsn||0))}
+function lastEv(pid,cid,auto){return evs(e=>e.pid==pid&&e.canto==cid&&!!e.auto==auto)[0]||null}
+function evForm(){const F=S.evf;if(!F)return'';const u=uById(F.pid);
+ return`<div class="evf"><h3>${F.auto?'Mi autoevaluación':'Evaluar a '+esc(u?u.nombre:'')}</h3><p class="note">Califica del 5 al 10, como en la escuela.</p>
+ ${CRIT.map(([k,n])=>`<div class="srow"><b class="sn">${n}</b><div class="lv cal">${CAL.map(v=>`<button class="lvb${F.c[k]===v?' on':''}" data-act="evc" data-k="${k}" data-v="${v}">${v}</button>`).join('')}</div></div>`).join('')}
+ <label class="lab">Comentario (opcional)<textarea class="tin" id="evn" rows="2" placeholder="${F.auto?'¿Qué se te dificulta?':'Qué hizo bien y qué debe practicar'}">${esc(F.nota||'')}</textarea></label>
+ <div class="row"><button class="b main" data-act="evsave">Guardar calificación</button><button class="b" data-act="evx">Cancelar</button></div></div>`}
+function evCard(c,ppl){const me=S.me;let h=`<div class="card" id="evcard"><h3>Calificaciones de este canto</h3>`;
+ if(S.evf&&S.evf.canto==c.id)return h+evForm()+'</div>';
+ const rows=(isStaff()?ppl:ppl.filter(u=>u.id==me.pid));
+ if(rows.length)h+=`<div class="tscroll"><table class="mx left"><thead><tr><th>Músico</th><th>Encargado</th><th>Él mismo</th><th></th></tr></thead><tbody>${rows.map(u=>{const m=lastEv(u.id,c.id,false),a=lastEv(u.id,c.id,true);
+  return`<tr><td>${esc(u.nombre)}</td><td><b style="color:${calC(m&&m.prom)}">${m?f1(m.prom):'—'}</b>${m?`<br><small>${esc(fCorta(m.fecha))}</small>`:''}</td><td><b style="color:${calC(a&&a.prom)}">${a?f1(a.prom):'—'}</b></td><td>${isStaff()?`<button class="b sm" data-act="evnew" data-p="${u.id}">Evaluar</button>`:''}</td></tr>`}).join('')}</tbody></table></div>`;
+ if(me.pid)h+=`<button class="b main" data-act="evself" style="margin-top:8px">✍️ Autoevaluarme</button>`;
+ const coms=evs(e=>e.canto==c.id&&e.nota&&(isStaff()||e.pid==me.pid)).slice(0,5);
+ if(coms.length)h+=`<details><summary class="lab">Comentarios</summary>${coms.map(e=>`<p><b>${esc(uById(e.pid)?.nombre||'')}</b> ${e.auto?'(él mismo)':'· '+esc(e.por||'')} · ${esc(fCorta(e.fecha))}: ${esc(e.nota)}</p>`).join('')}</details>`;
+ return h+'</div>'}
+function boleta(pid){const u=uById(pid);if(!u)return'<p class="note">No encontré a esa persona.</p>';
+ const E=evs(e=>e.pid==pid),M=E.filter(e=>!e.auto),A=E.filter(e=>e.auto);
+ const pm=avgF(M.map(e=>e.prom)),pa=avgF(A.map(e=>e.prom));
+ const crit=k=>avgF(M.map(e=>e.c&&e.c[k]).filter(v=>v!=null)),critA=k=>avgF(A.map(e=>e.c&&e.c[k]).filter(v=>v!=null));
+ const cids=[...new Set(E.map(e=>e.canto))];
+ let h=`${isStaff()?'<button class="b sm" data-act="bolx">← Boletas</button>':''}<div class="card hero"><div class="hrow"><div><small>Boleta</small><h2>${esc(u.nombre)}</h2><div class="cap">${(u.insts||[]).map(i=>ICO[i]+' '+INSTS[i]).join(' · ')}</div></div>
+  <div class="big" style="background:${calC(pm)};color:#fff"><b>${f1(pm)}</b><small style="color:#fff">promedio</small></div></div>
+  <p class="note">Calificación del encargado: <b>${f1(pm)}</b> (${M.length} evaluaciones) · Su autoevaluación: <b>${f1(pa)}</b>${pm!=null&&pa!=null?` · ${pa-pm>0.5?'se califica más alto de lo que se ve':pm-pa>0.5?'se califica más bajo; dale confianza':'se califica parecido al encargado'}`:''}</p></div>`;
+ if(!E.length)return h+'<p class="note">Todavía no tiene calificaciones.</p>';
+ h+=`<div class="card"><h3>Por materia</h3>${CRIT.map(([k,n])=>{const v=crit(k),va=critA(k);return`<div class="hb"><span>${n}</span><i style="width:${v==null?0:(v-4)/6*100}%;background:${calC(v)}"></i><b style="color:${calC(v)}">${f1(v)}</b></div>${va!=null?`<small class="note" style="display:block;margin:-4px 0 6px">él mismo: ${f1(va)}</small>`:''}`}).join('')}</div>`;
+ h+=`<div class="card"><h3>Por canto</h3><div class="tscroll"><table class="mx left"><thead><tr><th>Canto</th><th>Encargado</th><th>Él mismo</th></tr></thead><tbody>${cids.map(cid=>{const m=lastEv(pid,cid,false),a=lastEv(pid,cid,true);return`<tr><td><button class="cname" data-act="canto" data-id="${cid}" style="padding:0"><b>${esc(cById(cid)?.titulo||'(borrado)')}</b></button></td><td><b style="color:${calC(m&&m.prom)}">${m?f1(m.prom):'—'}</b></td><td><b style="color:${calC(a&&a.prom)}">${a?f1(a.prom):'—'}</b></td></tr>`}).join('')}</tbody></table></div></div>`;
+ const coms=E.filter(e=>e.nota).slice(0,8);
+ if(coms.length)h+=`<div class="card"><h3>Comentarios</h3>${coms.map(e=>`<p><small>${esc(fCorta(e.fecha))} · ${esc(cById(e.canto)?.titulo||'')} · ${e.auto?'él mismo':esc(e.por||'')}</small><br>${esc(e.nota)}</p>`).join('')}</div>`;
+ return h}
+function vBoletas(){if(S.bol)return boleta(S.bol);
+ if(!isStaff())return S.me.pid?boleta(S.me.pid):'<p class="note">Solo los músicos con cuenta tienen boleta.</p>';
+ const rows=active().map(u=>{const M=evs(e=>e.pid==u.id&&!e.auto),A=evs(e=>e.pid==u.id&&e.auto);return[u,avgF(M.map(e=>e.prom)),avgF(A.map(e=>e.prom)),M.length]}).sort((a,b)=>(a[1]??11)-(b[1]??11));
+ return`<div class="card"><h3>Boletas del equipo</h3><p class="note">Del más bajo al más alto: a quién apoyar primero.</p>${rows.map(([u,m,a,n])=>`<button class="crow" data-act="bol" data-id="${u.id}"><span class="ct"><b>${esc(u.nombre)}</b><small>${(u.insts||[]).map(i=>ICO[i]).join(' ')} · ${n} evaluaciones · él mismo: ${f1(a)}</small></span><span class="pill" style="background:color-mix(in srgb,${calC(m)} 18%,transparent);color:${calC(m)};font-size:18px">${f1(m)}</span></button>`).join('')}</div>`}
+
+// ---------- Mi perfil ----------
+function vPerfil(){const me=S.me,u=me.pid&&uById(me.pid);
+ if(!u)return`<div class="card"><h2>Mi perfil</h2><p class="note">Entraste como administrador con tu Gmail. Para tener perfil propio, créate en Personas y entra con ese usuario.</p></div>`;
+ const P=S.pf||(S.pf={nombre:u.nombre,insts:(u.insts||[]).slice()});
+ return`<div class="card"><h2>Mi perfil</h2>
+ <label class="lab">Mi nombre (como quieres que te vean)<input class="tin" id="pfn" value="${esc(P.nombre)}"></label>
+ <div class="lab">Instrumentos que toco</div><div class="chips">${Object.keys(INSTS).map(i=>`<button class="chip${P.insts.includes(i)?' on':''}" data-act="pfi" data-v="${i}">${ICO[i]} ${INSTS[i]}</button>`).join('')}</div>
+ <p class="note">Usuario para entrar: <b>${esc(u.usuario)}</b></p>
+ <div class="row"><button class="b main" data-act="pfsave">Guardar</button><button class="b" data-act="mypw">Cambiar mi contraseña</button></div></div>
+ ${boleta(me.pid)}`}
+
 // --- Tablero ---
 function vTab(){
  const l=nextList(),ppl=l?plays(l):active(),cs=l?(l.cantos||[]).map(cById).filter(Boolean):[];
- let h='';
+ let h=`<div class="chips"><button class="chip${S.av2!='bol'?' on':''}" data-act="av2" data-v="">📊 Avance de cantos</button><button class="chip${S.av2=='bol'?' on':''}" data-act="av2" data-v="bol">📝 ${isStaff()?'Boletas':'Mi boleta'}</button></div>`;
+ if(S.av2=='bol')return h+vBoletas();
  if(l&&cs.length){h+=`<div class="card"><h3>Próxima lista · ${esc(fCorta(l.fecha))}: ¿quién está listo?</h3><div class="tscroll"><table class="mx"><thead><tr><th>Músico</th>${cs.map((c,k)=>`<th title="${esc(c.titulo)}">${k+1}. ${esc(c.titulo.length>14?c.titulo.slice(0,13)+'…':c.titulo)}</th>`).join('')}<th>Prom.</th></tr></thead><tbody>
   ${ppl.map(u=>{const v=cs.map(c=>effPct(u.id,c.id));return`<tr><td>${esc(u.nombre)}</td>${cs.map((c,k)=>`<td class="cell" style="--c:${pctC(v[k])}">${v[k]??'—'}${okPct(u.id,c.id)!=null?'<sup>✓</sup>':''}</td>`).join('')}<td class="cell tot" style="--c:${pctC(avg(v.map(x=>x??0)))}">${avg(v.map(x=>x??0))}</td></tr>`}).join('')}
   <tr class="sum"><td>Canto</td>${cs.map(c=>{const r=ready(c.id,ppl);return`<td class="cell tot" style="--c:${pctC(r.avg)}">${r.avg??'—'}</td>`}).join('')}<td></td></tr></tbody></table></div>
@@ -318,7 +414,9 @@ function vAdm(){
  <label class="lab">Contraseña del ministerio (la que abre los cantos)<span class="row"><input class="tin" type="password" id="llave" placeholder="Escríbela para guardarla o cambiarla" style="flex:1"><button class="b" data-act="llave">Guardar</button></span></label>
  <p class="note">Las cuentas del equipo la usan por dentro; los músicos no necesitan saberla.</p>
  <label class="chk"><input type="checkbox" data-act="solo"${S.solo?' checked':''}> Solo entrar con cuenta (ya no dejar entrar con la contraseña del ministerio)</label>
- <p class="note">Actívalo cuando todos ya tengan su usuario.</p></div>`;
+ <p class="note">Actívalo cuando todos ya tengan su usuario.</p>
+ <label class="chk"><input type="checkbox" data-act="ltodos"${S.listasTodos?' checked':''}> Todo el equipo puede armar y editar las listas</label>
+ <p class="note">Si lo quitas, solo tú y los líderes.</p></div>`;
  return h}
 function vUserEdit(){const E=S.edit.d,isNew=!E.id;
  return`<div class="card"><h2>${isNew?'Nueva persona':'Editar · '+esc(E.nombre)}</h2>
@@ -334,6 +432,19 @@ function vUserEdit(){const E=S.edit.d,isNew=!E.id;
 
 // ---------- Acciones ----------
 const act={
+ av2:b=>{S.av2=b.dataset.v;S.bol=null},bol:b=>{S.bol=b.dataset.id;scrollTo(0,0)},bolx:()=>{S.bol=null},
+ evself:()=>{S.evf={pid:S.me.pid,canto:S.canto,auto:true,c:{}};setTimeout(()=>$('evcard')?.scrollIntoView({behavior:'smooth'}),50)},
+ evnew:b=>{S.evf={pid:b.dataset.p,canto:S.canto,auto:false,c:{}};setTimeout(()=>$('evcard')?.scrollIntoView({behavior:'smooth'}),50)},
+ evc:b=>{S.evf.nota=$('evn')?.value||'';S.evf.c[b.dataset.k]=+b.dataset.v},
+ evx:()=>{S.evf=null},
+ evsave:async()=>{const F=S.evf;F.nota=($('evn')?.value||'').trim();const vs=CRIT.map(([k])=>F.c[k]).filter(v=>v!=null);if(!vs.length){S.msg='Pon al menos una calificación.';return}
+  const d={pid:F.pid,canto:F.canto,auto:!!F.auto,c:F.c,prom:avgF(vs),nota:F.nota,fecha:hoy(),por:S.me.nombre,porPid:S.me.pid||null,tsn:Date.now(),ts:FB.ts()};
+  try{const id=await FB.add('evals',d);S.ev=S.ev||{};S.ev[id]={id,...d};S.evf=null;S.msg='Calificación guardada: '+f1(d.prom)}catch(e){S.msg='No se guardó ('+(e.code||e)+'). ¿Ya publicaste las reglas nuevas?'}},
+ pfi:b=>{const P=S.pf;P.nombre=$('pfn').value;const i=b.dataset.v,k=P.insts.indexOf(i);if(k>=0)P.insts.splice(k,1);else P.insts.push(i)},
+ pfsave:async()=>{const P=S.pf;P.nombre=$('pfn').value.trim().replace(/\s+/g,' ');if(P.nombre.length<2){S.msg='Escribe tu nombre.';return}
+  try{await FB.update('usuarios/'+S.me.pid,{nombre:P.nombre,insts:P.insts});const m=window.ALAB.me();m.nombre=P.nombre;m.insts=P.insts;try{localStorage.setItem('alab_me',JSON.stringify(m))}catch(_){}S.me=m;const w=document.getElementById('whoName');if(w)w.textContent='👤 '+P.nombre;S.msg='Perfil guardado.';S.pf=null}
+  catch(e){S.msg='No se guardó ('+(e.code||e)+'). ¿Ya publicaste las reglas nuevas?'}},
+ ltodos:async b=>{try{await FB.set('config/ajustes',{listasTodos:b.checked});S.listasTodos=b.checked;S.msg=b.checked?'Ahora todo el equipo puede armar listas.':'Solo tú y los líderes arman listas.'}catch(e){S.msg='No se pudo cambiar.'}},
  tab:b=>{S.tab=b.dataset.v;S.edit=null;S.canto=null;stopRec();scrollTo(0,0)},
  msgx:()=>{S.msg=''},
  back:()=>{S.canto=null;S.edit=null},
@@ -362,10 +473,13 @@ const act={
    S.msg=`Listo: ${n} cantos nuevos y ${u} actualizados.`;S.ro='lista'}catch(e){S.msg='No se pudo cargar ('+(e.code||e)+').'}},
  notas:b=>{if(window.ALAB)ALAB.goSong(b.dataset.t);return false},
  // listas
- lnew:()=>{S.tab='hoy';S.edit={k:'lista',d:{fecha:nextSunday(),titulo:'Servicio dominical',cantos:[],musicos:[]}}},
+ lnew:()=>{S.tab='hoy';S.lq='';S.lsTipo=null;S.edit={k:'lista',d:{fecha:nextSunday(),titulo:'Servicio dominical',cantos:[],musicos:[]}}},
  ledit:b=>{const l=S.listas.find(x=>x.id==b.dataset.id);S.edit={k:'lista',d:{...l,cantos:(l.cantos||[]).slice(),musicos:(l.musicos||[]).slice()}};S.tab='hoy'},
- ladd:b=>{readList();S.edit.d.cantos.push(b.dataset.id)},
- ltyp:()=>{readList();const t=($('lnc').value||'').trim().replace(/\s+/g,' ');if(!t)return false;const ex=S.cantos.find(c=>c.titulo.toLowerCase()==t.toLowerCase());const id=ex?ex.id:'new:'+t;if(!S.edit.d.cantos.includes(id))S.edit.d.cantos.push(id);setTimeout(()=>{const i=$('lnc');if(i)i.focus()},50)},
+ ladd:b=>{readList();if(!S.edit.d.cantos.includes(b.dataset.id))S.edit.d.cantos.push(b.dataset.id);S.lq=''},
+ ltyp:()=>{readList();const t=(S.lq||'').trim().replace(/\s+/g,' ');if(!t)return false;const ex=S.cantos.find(c=>c.titulo.toLowerCase()==t.toLowerCase());const id=ex?ex.id:'new:'+t;if(!S.edit.d.cantos.includes(id))S.edit.d.cantos.push(id);S.lq=''},
+ nA:b=>{readList();S.nA=+b.dataset.v},nD:b=>{readList();S.nD=+b.dataset.v},lsT:b=>{readList();S.lsTipo=b.dataset.v||null},
+ lauto:()=>{readList();const E=S.edit.d;E.cantos=autoList(S.nA||10,S.nD||3,E.id,E.cantos)},
+ lredo:()=>{readList();const E=S.edit.d;E.cantos=autoList(S.nA||10,S.nD||3,E.id,[])},
  lrm:b=>{readList();S.edit.d.cantos.splice(+b.dataset.k,1)},
  lup:b=>{readList();const a=S.edit.d.cantos,k=+b.dataset.k;if(k>0)[a[k-1],a[k]]=[a[k],a[k-1]]},
  ldn:b=>{readList();const a=S.edit.d.cantos,k=+b.dataset.k;if(k<a.length-1)[a[k+1],a[k]]=[a[k],a[k+1]]},
@@ -531,7 +645,7 @@ function afterRender(){
  const q=$('rq');if(q){q.oninput=()=>{S.q=q.value;clearTimeout(q._t);q._t=setTimeout(()=>{render();const r=$('rq');if(r){r.focus();r.setSelectionRange(r.value.length,r.value.length)}},250)}}
  const f=$('afile');if(f)f.onchange=()=>onFile(f.files[0]);
  const ro=$('ro');if(ro)ro.onchange=()=>{S.ro=ro.value;ro.blur();render()};
- const nc=$('lnc');if(nc)nc.onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();act.ltyp();render()}};
+ const nc=$('lnc');if(nc){nc.oninput=()=>{S.lq=nc.value;clearTimeout(nc._t);nc._t=setTimeout(()=>{readList();const y=scrollY;render();const n2=$('lnc');if(n2){n2.focus();n2.setSelectionRange(n2.value.length,n2.value.length)}scrollTo(0,y)},200)};nc.onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();const f=document.querySelector('#lres [data-act=ladd]');if(f)f.click();else{act.ltyp();render()}}}}
  if(S.edit&&S.edit.k=='adorno'&&S.edit.d.blob&&$('recprev')){const E=S.edit.d,u=URL.createObjectURL(E.blob);$('recprev').innerHTML=`<${E.tipo} class="media" src="${u}" controls playsinline></${E.tipo}>`}
  const el=$('elista');if(el)el.onchange=()=>{S.ens.lista=el.value||null;S.ens.canto=null;if(!el.value)S.ens.lista='__none';render()};
  const fe=$('efe');if(fe)fe.onchange=()=>{S.ens.fecha=fe.value};
@@ -539,7 +653,7 @@ function afterRender(){
  for(const id in URLS){const box=document.querySelector(`.pl[data-aid="${id}"]`),a=S.adornos.find(x=>x.id==id);if(box&&a&&!box.querySelector('.media'))mountPlayer(a,box,URLS[id])}
 }
 document.addEventListener('click',async e=>{const b=e.target.closest('#team [data-act]');if(!b||b.tagName=='SELECT'||(b.tagName=='INPUT'&&b.type!='checkbox'))return;
- if(b.tagName=='INPUT'&&b.dataset.act!='solo')return;
+ if(b.tagName=='INPUT'&&!['solo','ltodos'].includes(b.dataset.act))return;
  const f=act[b.dataset.act];if(!f)return;if(b.tagName=='BUTTON'||b.tagName=='A')e.preventDefault();
  const r=await f(b);if(r!==false)render()});
 document.addEventListener('change',async e=>{const s=e.target.closest('#team select[data-act=conf]');if(!s)return;
@@ -554,7 +668,7 @@ function boot(){
  const sync=()=>{const m=window.ALAB&&ALAB.me();S.me=m&&(m.pid||m.google)?m:null;if(S.me&&window.FB)start();render()};
  addEventListener('alab-me',sync);addEventListener('team-show',sync);
  try{const pend=localStorage.getItem('alab_llave_pend');const m=window.ALAB&&ALAB.me();if(pend&&window.FB&&m&&m.rol=='admin')FB.set('config/llave',{pw:pend}).then(()=>localStorage.removeItem('alab_llave_pend')).catch(()=>{})}catch(_){}
- if(window.FB)FB.get('config/ajustes').then(a=>{S.solo=!!(a&&a.soloCuentas)}).catch(()=>{});
+ if(window.FB)FB.get('config/ajustes').then(a=>{S.solo=!!(a&&a.soloCuentas);S.listasTodos=!!(a&&a.listasTodos);draw()}).catch(()=>{});
  sync();
  try{const v=JSON.parse(localStorage.getItem('alab_sheet')||'{}');let first=!localStorage.getItem('alab_nav1');if((v.view=='team'||(first&&S.me))&&window.ALAB){ALAB.setView('team');if(S.me)localStorage.setItem('alab_nav1','1')}}catch(_){}
 }
