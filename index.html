@@ -76,7 +76,7 @@ h2{font-size:22px;margin:0 0 10px}
 @media(max-width:600px){.stand{grid-template-columns:minmax(0,92px) minmax(0,1fr);gap:12px}.now{font-size:44px}.alt{font-size:15px;margin:2px 0 6px}.how{font-size:14px;padding:6px 10px}.mini .b{min-height:44px;padding:0 12px}.mini .main{min-width:0;flex:1}}
 .stand>.mini{grid-column:1/-1;margin-top:0;align-items:center}.mini .b{white-space:nowrap}.tq{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-weight:700;white-space:nowrap}.tq .b{min-width:44px;padding:0 10px}#tval{min-width:52px;text-align:center}
 @media(max-width:600px){.stand>.mini .main{flex:1 1 140px}.tq{margin-left:0;flex:1 1 100%;justify-content:center}}
-.vtabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+.vtabs{grid-template-columns:repeat(3,minmax(0,1fr))}
 .sbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
 .seg2{display:inline-flex;border:2px solid var(--ink);border-radius:12px;overflow:hidden}.seg2 .b{border:0;border-radius:0;min-height:44px}.seg2 .b[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .listbox{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px;margin-bottom:16px}
@@ -97,22 +97,84 @@ h2{font-size:22px;margin:0 0 10px}
 table.acc{width:100%;border-collapse:collapse;font-size:14px}.acc th,.acc td{text-align:left;padding:6px 4px;border-bottom:1px solid #e7dcc6}.acc th{font-weight:800}
 .listbox.ro .lb,.listbox.ro .lrow:not(.lr1),.listbox.ro #ldel{display:none}
 .tbm{display:flex;margin:0 0 12px}.tbm .b{flex:1;font-size:15px}
+/* ===== Equipo ===== */
+#teamv h2{font-size:22px}#teamv h3{font-size:17px;margin:4px 0 10px}
+.tmhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;font-size:15px}
+.tmtabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 14px;padding-bottom:4px}
+.tmt{flex:1 0 auto;min-height:46px;border-radius:12px;border:2px solid var(--ink);background:var(--card);color:var(--ink);font:800 15px Archivo,sans-serif;padding:0 14px;cursor:pointer}
+.tmt[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.tmsg{background:#fff3d6;color:#5c3d00;border-radius:12px;padding:8px 12px;font-weight:700}
+.card{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px;margin:0 0 14px}
+.card.hero{border-color:var(--brass)}.card summary{cursor:pointer;min-height:32px}
+.hrow{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.hrow small{color:var(--mute);font-weight:600}
+.cap{color:var(--mute);font-weight:600}
+.big{text-align:center;background:var(--brass);color:#1a1510;border-radius:14px;padding:6px 14px;min-width:74px}.big b{display:block;font-size:34px;line-height:1}.big small{color:#1a1510}
+.verd{font-weight:800;font-size:18px;border-radius:10px;padding:8px 12px;margin:10px 0 6px}
+.verd.ok,.pill.ok{background:#e3f4e4;color:#1d5e20}.verd.mid,.pill.mid{background:#fff3d6;color:#7a5200}.verd.bad,.pill.bad{background:#fdecea;color:#8a1c10}.verd.na,.pill.na{background:var(--line);color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.clist{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.crow{display:flex;gap:10px;align-items:center;text-align:left;width:100%;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer;font:inherit}
+.crow:hover{border-color:var(--ink)}.crow .ct{flex:1;display:flex;flex-direction:column;gap:2px}.crow small{color:var(--mute)}
+.crow .num{font-weight:800;font-size:20px;min-width:24px;color:var(--mute)}
+.mini2{display:grid;grid-template-columns:auto minmax(60px,1fr);align-items:center;gap:4px 10px;font-size:13px;font-weight:700;margin-top:4px;max-width:320px}.mini2 .tbar{width:100%!important}
+.tbar{display:inline-block;height:9px;border-radius:5px;background:var(--line);overflow:hidden;vertical-align:middle;width:100%}.tbar i{display:block;height:100%;border-radius:5px}
+.pill{font-weight:800;font-size:13px;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.tag{display:inline-block;font-size:12px;font-weight:800;border-radius:6px;padding:1px 7px;background:var(--brass);color:#1a1510}
+.erow{display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid var(--line);padding:8px 0}.erow small{color:var(--mute)}.erow.done{opacity:.55}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.chip{min-height:42px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:700 15px Archivo,sans-serif;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.chip small{font-weight:600;color:var(--mute)}.chip.ck input{width:20px;height:20px;accent-color:var(--hot)}
+.lab{display:block;font-weight:700;margin:10px 0 4px}
+.tin{width:100%;font:600 16px Archivo,sans-serif;min-height:46px;border-radius:12px;border:2px solid var(--line);padding:8px 12px;background:var(--card);color:var(--ink);margin-top:4px}
+textarea.tin{min-height:70px}
+.srow{border-top:1px solid var(--line);padding:10px 0}.sn{display:block;margin-bottom:6px}
+.lv{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.lvb{min-height:52px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:800 15px Archivo,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;padding:2px}
+.lvb small{font-size:11px;font-weight:600;color:var(--mute)}.lvb.on{background:var(--red);border-color:var(--red);color:#fff}.lvb.on small{color:#fff}
+.okv{display:block;margin-top:4px;font-weight:700}
+.tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.mx{border-collapse:separate;border-spacing:3px;font-size:14px;min-width:100%}
+.mx th{font-size:12px;font-weight:800;color:var(--mute);text-align:center;padding:4px;white-space:nowrap}.mx td{padding:4px 6px}.mx td:first-child,.mx th:first-child{text-align:left;position:sticky;left:0;background:var(--card);min-width:110px}
+.mx.left td,.mx.left th{text-align:left}.mx tr.off{opacity:.5}
+.cell{text-align:center;font-weight:800;border-radius:8px;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c);min-width:44px}
+.cell.tot{outline:2px solid var(--c)}.mx sup{font-size:10px}.mx tr.sum td{border-top:2px solid var(--line)}
+.csel{min-height:40px;border-radius:8px;border:2px solid var(--c,var(--line));background:var(--card);color:var(--ink);font:700 15px Archivo,sans-serif;min-width:62px;padding:0 4px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px}.kpi b{display:block;font-size:32px;line-height:1.1}.kpi small{color:var(--mute);font-weight:600}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0 14px}
+.hb{display:grid;grid-template-columns:minmax(0,40%) 1fr 30px;gap:8px;align-items:center;margin:6px 0;font-size:14px}.hb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hb i{display:block;height:12px;border-radius:6px;background:var(--hot);min-width:4px}.hb b{text-align:right}
+.vb{display:flex;align-items:flex-end;gap:8px;height:150px;padding-top:10px}.vb div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px}.vb i{display:block;width:100%;max-width:42px;background:var(--hot);border-radius:6px 6px 0 0;min-height:3px}.vb small{font-size:11px;color:var(--mute);white-space:nowrap}
+.media{width:100%;max-height:60vh;border-radius:12px;background:#000;margin:6px 0}audio.media{background:none}
+.pc{margin-top:6px}a.b{font:600 16px Archivo,sans-serif;min-height:48px;border-radius:12px;border:2px solid var(--ink);background:var(--card);color:var(--ink);padding:0 16px}a.b.sm{min-height:38px;padding:0 10px}a.b.main{background:var(--red);border-color:var(--red);color:#fff}.lnk{display:inline-flex;align-items:center;text-decoration:none}
+.recl{font-weight:800;font-size:18px;display:flex;align-items:center;gap:8px}.dot{width:14px;height:14px;border-radius:50%;background:#e8432e;animation:bl 1s infinite}@keyframes bl{50%{opacity:.2}}
+.share{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px}.share .card{max-width:440px;width:100%}
+@media(max-width:600px){.vtabs .tab{font-size:14px}.lvb{min-height:48px;font-size:14px}.lvb small{font-size:10px}}
 </style>
 </head>
 <body>
-<div id="gate" style="position:fixed;inset:0;z-index:99;background:#e3a521;display:flex;align-items:center;justify-content:center;padding:20px">
+<div id="gate" style="position:fixed;inset:0;z-index:99;background:#e3a521;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto">
  <form id="gform" style="background:#fffdf7;color:#1a1510;border-radius:18px;padding:26px 22px;width:100%;max-width:360px;box-shadow:0 8px 0 rgba(0,0,0,.18)">
   <h2 style="margin:0 0 6px;font-size:26px">Práctica de alabanza</h2>
-  <p style="margin:0 0 16px">Escribe tu nombre y la contraseña del ministerio para entrar.</p>
-  <label for="gname" style="font-weight:700">Tu nombre</label>
-  <input id="gname" autocomplete="name" class="gfield">
-  <label for="ginst" style="font-weight:700;display:block;margin-top:10px">Tu instrumento</label>
-  <select id="ginst" class="gfield"><option value="sax">Sax alto</option><option value="tpt">Trompeta</option><option value="tbn">Trombón</option></select>
-  <label for="gpw" style="font-weight:700;display:block;margin-top:10px">Contraseña</label>
-  <input id="gpw" type="password" autocomplete="current-password" style="width:100%;font:600 18px Archivo,sans-serif;min-height:50px;border-radius:12px;border:2px solid #1a1510;padding:0 14px;background:#fff;color:#1a1510">
+  <p id="gintro" style="margin:0 0 16px">Entra con el usuario y la contraseña que te dio Gabriel.</p>
+  <div id="gacct">
+   <label for="guser" style="font-weight:700">Usuario</label>
+   <input id="guser" autocomplete="username" autocapitalize="none" spellcheck="false" class="gfield">
+  </div>
+  <div id="gguest" hidden>
+   <label for="gname" style="font-weight:700">Tu nombre</label>
+   <input id="gname" autocomplete="name" class="gfield">
+   <label for="ginst" style="font-weight:700;display:block;margin-top:10px">Tu instrumento</label>
+   <select id="ginst" class="gfield"><option value="sax">Sax alto</option><option value="tpt">Trompeta</option><option value="tbn">Trombón</option></select>
+  </div>
+  <label for="gpw" style="font-weight:700;display:block;margin-top:10px" id="gpwl">Contraseña</label>
+  <input id="gpw" type="password" autocomplete="current-password" class="gfield">
   <label style="display:flex;gap:8px;align-items:center;margin:12px 0"><input type="checkbox" id="grem" checked> Recordar en este celular</label>
   <button style="width:100%;min-height:50px;border:0;border-radius:12px;background:#c2311f;color:#fff;font:800 18px Archivo,sans-serif">Entrar</button>
   <p id="gerr" role="alert" style="color:#c2311f;font-weight:700;margin:10px 0 0;min-height:1.4em"></p>
+  <p style="margin:8px 0 0;font-size:14px;display:flex;flex-direction:column;gap:6px">
+   <a href="#" id="gswap" style="color:#1a1510;font-weight:700">Entrar con la contraseña del ministerio (sin cuenta)</a>
+   <a href="#" id="gadm" style="color:#6d6253">Soy el administrador: entrar con Google</a>
+  </p>
  </form>
 </div>
 <section class="band top">
@@ -124,7 +186,9 @@ table.acc{width:100%;border-collapse:collapse;font-size:14px}.acc th,.acc td{tex
   <div class="tabs vtabs" role="group" aria-label="Vista">
    <button class="tab" data-v="prac">Practicar</button>
    <button class="tab" data-v="sheet">Partituras y listas</button>
+   <button class="tab" data-v="team">Equipo</button>
   </div>
+  <div id="instwrap">
   <div class="tabs" role="group" aria-label="Instrumento">
    <button class="tab" data-i="sax">Sax alto</button>
    <button class="tab" data-i="tbn">Trombón</button>
@@ -133,6 +197,7 @@ table.acc{width:100%;border-collapse:collapse;font-size:14px}.acc th,.acc td{tex
   <div id="tbmode" class="seg2 tbm" role="group" aria-label="Cómo lees el trombón" hidden><button class="b" data-tb="tbn">Clave de Fa (como suena)</button><button class="b" data-tb="tbb">En Sib (como trompeta)</button></div>
   <label for="song" class="note" style="color:#1a1510;font-weight:600">Canto</label>
   <select id="song"></select><select id="svc" hidden></select>
+  </div>
  </div>
 </section>
 
@@ -202,6 +267,10 @@ table.acc{width:100%;border-collapse:collapse;font-size:14px}.acc th,.acc td{tex
   </div>
   <div id="sheets"></div>
  </div>
+</section>
+
+<section class="band" id="teamv" hidden>
+ <div class="wrap" id="team"><p class="note">Cargando el equipo…</p></div>
 </section>
 
 <script>
@@ -397,13 +466,46 @@ try{const ro=new ResizeObserver(()=>document.documentElement.style.setProperty('
   const k0=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
   const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(pack.s),iterations:250000,hash:'SHA-256'},k0,{name:'AES-GCM',length:256},false,['decrypt']);
   const out=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(pack.i)},k,b64(pack.c));return JSON.parse(new TextDecoder().decode(out))}
+ const waitFB=()=>new Promise(r=>{if(window.FB)return r(window.FB);const t=setTimeout(()=>r(window.FB||null),12000);addEventListener('fb-ready',()=>{clearTimeout(t);r(window.FB)},{once:true})});
+ const TI=['sax','tpt','tbn'];
+ const setMe=(pf,fresh)=>{const i=(pf.insts||[]).find(x=>TI.includes(x));const m={nombre:pf.nombre||'Sin nombre',inst:i||'sax',pid:pf.pid,rol:pf.rol,insts:pf.insts||[],cargo:pf.cargo||[],usuario:pf.usuario||'',google:!!pf.google};if(fresh&&i)m.fresh=1;try{localStorage.setItem('alab_me',JSON.stringify(m))}catch(_){}return m};
+ window.__alabSetMe=setMe;
  return new Promise(res=>{
-  const ok=d=>{document.getElementById('gate').remove();res(d)};
+  const g=id=>document.getElementById(id);
+  const ok=d=>{g('gate').remove();res(d)};
+  let guest=false,adminG=false;
+  const mode=x=>{guest=x;g('gacct').hidden=x;g('gguest').hidden=!x;g('gintro').textContent=x?'Escribe tu nombre y la contraseña del ministerio.':'Entra con el usuario y la contraseña que te dio Gabriel.';g('gswap').textContent=x?'Tengo usuario y contraseña':'Entrar con la contraseña del ministerio (sin cuenta)';g('gpwl').textContent=x?'Contraseña del ministerio':'Contraseña';g('gerr').textContent=''};
   let saved=null,me={};try{saved=localStorage.getItem('alab_pw');me=JSON.parse(localStorage.getItem('alab_me')||'{}')}catch(_){}
-  if(me.nombre)document.getElementById('gname').value=me.nombre;if(me.inst)document.getElementById('ginst').value=me.inst;if(!me.nombre)saved=null;
-  if(saved)open(saved).then(ok).catch(()=>{try{localStorage.removeItem('alab_pw')}catch(_){}});
-  document.getElementById('gform').onsubmit=async e=>{e.preventDefault();const pw=document.getElementById('gpw').value,er=document.getElementById('gerr'),nm=document.getElementById('gname').value.trim().replace(/\s+/g,' ');if(nm.length<2){er.textContent='Escribe tu nombre.';return}er.textContent='Abriendo…';
-   try{const d=await open(pw);try{localStorage.setItem('alab_me',JSON.stringify({nombre:nm,inst:document.getElementById('ginst').value,fresh:1}));if(document.getElementById('grem').checked)localStorage.setItem('alab_pw',pw)}catch(_){}ok(d)}catch(_){er.textContent='Contraseña incorrecta.'}};
+  if(me.nombre)g('gname').value=me.nombre;if(me.inst)g('ginst').value=me.inst;if(me.usuario)g('guser').value=me.usuario;if(me.nombre&&!me.pid&&!me.google)mode(true);if(!me.nombre)saved=null;
+  g('gswap').onclick=e=>{e.preventDefault();mode(!guest)};
+  (async()=>{
+   if(saved){try{ok(await open(saved));return}catch(_){try{localStorage.removeItem('alab_pw')}catch(_){}}}
+   // Sesión de cuenta guardada (sin "recordar" la llave): entra directo
+   const FB=await waitFB();if(!FB)return;await FB.ready.catch(()=>{});const u=FB.user();
+   if(u&&!u.anon){try{const pf=await FB.perfil();if(pf){const k=await FB.llave();if(k){const d=await open(k);setMe(pf,false);ok(d)}}}catch(_){}}
+  })();
+  const err=t=>g('gerr').innerHTML=t;
+  g('gadm').onclick=async e=>{e.preventDefault();err('Abriendo Google…');const FB=await waitFB();if(!FB){err('Sin conexión con Firebase.');return}
+   try{await FB.google();const pf=await FB.perfil();if(!pf){err('Esa cuenta de Google no es la del administrador.');await FB.logout();return}
+    adminG=true;let k=null;try{k=await FB.llave()}catch(_){}
+    if(k){const d=await open(k);setMe(pf,false);try{if(g('grem').checked)localStorage.setItem('alab_pw',k)}catch(_){}ok(d);return}
+    mode(true);g('gname').value=pf.nombre||'Gabriel';err('Escribe la contraseña del ministerio. Quedará guardada para que las cuentas del equipo abran los cantos.')}
+   catch(x){const c=String(x&&x.code||x);err(/WhatsApp|FBAN|FBAV|Instagram/.test(navigator.userAgent)||/disallowed|web-storage|popup-blocked/.test(c)?'Abre la página en Safari o Chrome para entrar con Google.':/popup-closed|cancel/.test(c)?'Se cerró la ventana de Google.':'No se pudo entrar con Google ('+c+').')}};
+  g('gform').onsubmit=async e=>{e.preventDefault();const pw=g('gpw').value,rem=g('grem').checked;
+   if(guest){const nm=g('gname').value.trim().replace(/\s+/g,' ');if(nm.length<2){err('Escribe tu nombre.');return}err('Abriendo…');
+    let d;try{d=await open(pw)}catch(_){err('Contraseña incorrecta.');return}
+    if(adminG&&window.FB){try{await FB.set('config/llave',{pw})}catch(_){};const pf=await FB.perfil().catch(()=>null);if(pf){setMe(pf,false);try{if(rem)localStorage.setItem('alab_pw',pw)}catch(_){}ok(d);return}}
+    try{localStorage.setItem('alab_me',JSON.stringify({nombre:nm,inst:g('ginst').value,fresh:1}));if(rem)localStorage.setItem('alab_pw',pw)}catch(_){}ok(d);return}
+   const us=g('guser').value.trim();if(!us){err('Escribe tu usuario.');return}if(!pw){err('Escribe tu contraseña.');return}err('Entrando…');
+   const FB=await waitFB();if(!FB){err('No hay conexión. Revisa tu internet.');return}
+   try{await FB.login(us,pw,rem)}catch(x){const c=String(x&&x.code||x);
+    err(/invalid-credential|wrong-password|user-not-found|invalid-email|sin-usuario/.test(c)?'Usuario o contraseña incorrectos.':/operation-not-allowed/.test(c)?'Falta habilitar “Correo/contraseña” en Firebase (Authentication → Método de acceso).':/too-many/.test(c)?'Demasiados intentos. Espera unos minutos.':/network/.test(c)?'Sin internet. Revisa tu conexión.':'No se pudo entrar ('+c+').');return}
+   let pf=null;try{pf=await FB.perfil()}catch(_){}
+   if(!pf){err('Tu cuenta no está activa. Habla con Gabriel.');await FB.logout();return}
+   let k=null;try{k=await FB.llave()}catch(_){}
+   if(!k){err('Falta que el administrador guarde la contraseña del ministerio (Equipo → Personas).');return}
+   let d;try{d=await open(k)}catch(_){err('La contraseña del ministerio guardada ya no abre los cantos. Avísale a Gabriel.');return}
+   setMe(pf,true);try{if(rem)localStorage.setItem('alab_pw',k);else localStorage.removeItem('alab_pw')}catch(_){}ok(d)};
  })})().then(d=>{GORD=['Matrimonios 20 de marzo','Sábado 21 de marzo','Domingo 12 de abril','Domingo 3 de mayo','Domingo 14 de junio','Domingo 21 de junio','Viernes 26 de junio','Sábado 27 de julio','Miércoles 1','Domingo 17','Domingo (sin fecha)','Más cantos (notas)'].filter(g=>d.some(s=>(s.dates||[]).includes(g)));SONGS=d.sort((a,b)=>a.t.localeCompare(b.t,'es'));SONGS.forEach(addTbb);boot()}).catch(()=>{$('sh').textContent='No se pudieron cargar los cantos. Recarga la página.'});
 // ===== Partituras (cifrados) y listas para tocar en vivo =====
 let view='prac',nameMode='en',sheetMode='one';
@@ -496,7 +598,7 @@ function renderSheets(){if(view!='sheet')return;
  let ids;if(sheetMode=='list')ids=L.map(t=>SONGS.findIndex(s=>s.t==t)).filter(i=>i>=0);else ids=[song];
  box.innerHTML=ids.length?ids.map((si,k)=>sheetHTML(si,W,sheetMode=='list'?k+1:0)).join(''):'<p class="note">Agrega cantos a tu lista para verlos aquí en orden.</p>';
 }
-function setView(v){view=v;saveL();document.querySelectorAll('.pv').forEach(e=>e.hidden=v!='prac');$('sheetv').hidden=v!='sheet';document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==v));if(v=='sheet'){stop();renderSheets()}}
+function setView(v){if(v=='team'&&!window.TEAM_OK)v='prac';view=v;saveL();document.querySelectorAll('.pv').forEach(e=>e.hidden=v!='prac');$('sheetv').hidden=v!='sheet';$('teamv').hidden=v!='team';$('instwrap').hidden=v=='team';document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==v));if(v!='prac')stop();if(v=='sheet')renderSheets();if(v=='team')dispatchEvent(new Event('team-show'))}
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
 document.querySelectorAll('[data-nm]').forEach(b=>b.onclick=()=>{nameMode=b.dataset.nm;saveL();renderSheets()});
 document.querySelectorAll('[data-sm]').forEach(b=>b.onclick=()=>{sheetMode=b.dataset.sm;saveL();renderSheets()});
@@ -521,10 +623,10 @@ let ME={nombre:'',inst:'sax'};
 try{const v=JSON.parse(localStorage.getItem('alab_me')||'{}');if(v.nombre)ME=v}catch(_){}
 const fbOk=()=>!!window.FB;
 function whoBar(){
- $('whoName').textContent=ME.nombre?'👤 '+ME.nombre:'';
+ $('whoName').textContent=ME.nombre?'👤 '+ME.nombre+(ME.pid||ME.google?'':' (invitado)'):'';
  $('modeBtn').textContent=G.code?'En grupo · '+G.code:'Solo';
  $('modeBtn').setAttribute('aria-pressed',!!G.code);
- $('accBtn').hidden=!(fbOk()&&ADMINS.includes(ME.nombre.toLowerCase().trim()));
+ $('accBtn').hidden=!(fbOk()&&(ME.rol=='admin'||ADMINS.includes(ME.nombre.toLowerCase().trim())));
 }
 function grpPanel(){
  const on=!!G.code,box=$('grpBody');
@@ -575,13 +677,24 @@ async function showAcc(){const box=$('accBody');box.innerHTML='<p class="note">C
 $('modeBtn').onclick=()=>{const p=$('grpp');p.hidden=!p.hidden;$('accp').hidden=true;if(!p.hidden)grpPanel()};
 $('accBtn').onclick=()=>{$('grpp').hidden=true;if($('accp').hidden)showAcc();else $('accp').hidden=true};
 function afterLogin(){whoBar();
- const go=()=>{FB.log(ME.nombre,ME.inst).catch(()=>{});whoBar();let c=null;try{c=localStorage.getItem('alab_grp')}catch(_){}if(c)FB.exists(c).then(x=>x?joinG(c,false):leaveG()).catch(()=>{})};
+ const go=()=>{FB.ready.then(async()=>{const u=FB.user();
+   if(ME.pid||ME.google){const pf=u&&!u.anon?await FB.perfil().catch(()=>'x'):null;
+    if(!pf){try{localStorage.removeItem('alab_pw');localStorage.removeItem('alab_me')}catch(_){}alert('Tu sesión terminó o tu cuenta ya no está activa. Vuelve a entrar.');location.reload();return}
+    if(pf!=='x'){const m=window.__alabSetMe(pf,false);Object.assign(ME,m);whoBar()}}
+   else{const a=await FB.get('config/ajustes').catch(()=>null);if(a&&a.soloCuentas){try{localStorage.removeItem('alab_pw');localStorage.removeItem('alab_me')}catch(_){}alert('Ahora cada quien entra con su propio usuario. Pídele el tuyo a Gabriel.');location.reload();return}}
+   dispatchEvent(new Event('alab-me'))}).catch(()=>{});
+  FB.log(ME.nombre,ME.inst).catch(()=>{});whoBar();let c=null;try{c=localStorage.getItem('alab_grp')}catch(_){}if(c)FB.exists(c).then(x=>x?joinG(c,false):leaveG()).catch(()=>{})};
  if(fbOk())go();else addEventListener('fb-ready',go,{once:true})}
-$('outBtn').onclick=()=>{if(!confirm('¿Cerrar sesión? Te volverá a pedir nombre y contraseña.'))return;if(G.code)leaveG();try{localStorage.removeItem('alab_pw');localStorage.removeItem('alab_me')}catch(_){}location.reload()};
+$('outBtn').onclick=async()=>{if(!confirm('¿Cerrar sesión? Te volverá a pedir usuario y contraseña.'))return;if(G.code)leaveG();try{localStorage.removeItem('alab_pw');localStorage.removeItem('alab_me')}catch(_){}if(fbOk()&&(ME.pid||ME.google))await FB.logout();location.reload()};
+// Puente para el módulo del Equipo (equipo.js)
+window.ALAB={me:()=>ME,songs:()=>SONGS,esc,INST,setView,
+ goSong(t){const i=SONGS.findIndex(x=>x.t==t);if(i<0)return false;stop();song=i;part=999;shift=0;$('tr').value=0;setOrig();save();render();setView('prac');scrollTo({top:0,behavior:'smooth'});return true}};
+dispatchEvent(new Event('alab-ready'));
 addEventListener('pagehide',()=>{if(G.code&&fbOk())FB.leave(G.code)});
 
 }
 </script>
+<script type="module" src="equipo.js"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})</script>
 </body>
 </html>

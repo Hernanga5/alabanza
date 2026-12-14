@@ -1,24 +1,100 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Registro de quién entra
-    match /accesos/{id} {
-      allow create: if request.auth != null
-        && request.resource.data.nombre is string
-        && request.resource.data.nombre.size() < 60;
-      // Solo Gabriel (su cuenta de Google) puede ver quién entró
-      allow read: if request.auth != null
-        && request.auth.token.email == 'gabyosigabyosi@gmail.com'
+
+    // ---------- Quién es quién ----------
+    function signed() { return request.auth != null; }
+    function gAdmin() {
+      return signed() && request.auth.token.email == 'gabyosigabyosi@gmail.com'
         && request.auth.token.email_verified == true;
     }
-    // Grupos: solo el líder cambia el canto y la lista
+    function hasCuenta() { return signed() && exists(/databases/$(database)/documents/cuentas/$(request.auth.uid)); }
+    function cuenta() { return get(/databases/$(database)/documents/cuentas/$(request.auth.uid)).data; }
+    function member() { return gAdmin() || (hasCuenta() && cuenta().get('activo', true) != false); }
+    function rol() { return gAdmin() ? 'admin' : cuenta().get('rol', 'musico'); }
+    function admin() { return gAdmin() || (member() && rol() == 'admin'); }
+    function lider() { return admin() || (member() && rol() == 'lider'); }
+    function staff() { return lider() || (member() && rol() == 'encargado'); }
+    function cargoDe(i) { return admin() || (member() && rol() == 'encargado' && i in cuenta().get('cargo', [])); }
+    function myPid() { return cuenta().pid; }
+
+    // Registro de quién entra
+    match /accesos/{id} {
+      allow create: if signed()
+        && request.resource.data.nombre is string
+        && request.resource.data.nombre.size() < 60;
+      allow read: if gAdmin();
+    }
+
+    // Grupos en vivo: solo el líder del grupo cambia el canto y la lista
     match /grupos/{code} {
-      allow read, create: if request.auth != null;
-      allow update: if request.auth != null && resource.data.liderUid == request.auth.uid;
+      allow read, create: if signed();
+      allow update: if signed() && resource.data.liderUid == request.auth.uid;
       match /miembros/{uid} {
-        allow read: if request.auth != null;
-        allow write: if request.auth != null && request.auth.uid == uid;
+        allow read: if signed();
+        allow write: if signed() && request.auth.uid == uid;
       }
+    }
+
+    // ---------- Equipo ----------
+    // Usuario -> correo interno (se lee antes de iniciar sesión)
+    match /login/{u} {
+      allow read: if true;
+      allow write: if admin();
+    }
+    // Contraseña para abrir los cantos: solo miembros con cuenta activa
+    match /config/llave {
+      allow read: if member();
+      allow write: if admin();
+    }
+    match /config/{d} {
+      allow read: if true;
+      allow write: if admin();
+    }
+    match /cuentas/{uid} {
+      allow read: if (signed() && request.auth.uid == uid) || admin();
+      allow write: if admin();
+    }
+    match /usuarios/{pid} {
+      allow read: if member();
+      allow write: if admin();
+    }
+    // Repertorio y listas del domingo
+    match /cantos/{cid} {
+      allow read: if member();
+      allow write: if lider();
+    }
+    match /listas/{lid} {
+      allow read: if member();
+      allow write: if lider();
+    }
+    // Adornos grabados: admin o el encargado de ese instrumento
+    match /adornos/{aid} {
+      allow read: if member();
+      allow create, update: if cargoDe(request.resource.data.inst);
+      allow delete: if cargoDe(resource.data.inst);
+      match /partes/{n} {
+        allow read: if member();
+        allow write: if cargoDe(get(/databases/$(database)/documents/adornos/$(aid)).data.inst);
+      }
+    }
+    // Lo que cada quien dice que se sabe (solo lo escribe el mismo músico)
+    match /avance/{pid} {
+      allow read: if member();
+      allow write: if member() && !gAdmin() && myPid() == pid;
+    }
+    // Lo que confirman el admin, el líder o los encargados en el ensayo
+    match /confirma/{pid} {
+      allow read: if member();
+      allow write: if staff();
+    }
+    // Errores anotados en el ensayo
+    match /errores/{eid} {
+      allow read: if member();
+      allow create, delete: if staff();
+      allow update: if staff()
+        || (member() && !gAdmin() && resource.data.pid == myPid()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['practicado', 'practicadoTs']));
     }
   }
 }

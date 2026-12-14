@@ -1,0 +1,466 @@
+// ===== Equipo: repertorio, adornos grabados, avance, errores, listas y tablero =====
+// Usa window.FB (fb.js) y window.ALAB (index.html).
+const INSTS={tec:'Teclado',gui:'Guitarra',baj:'Bajo',bat:'Batería',voz:'Voz',tpt:'Trompeta',sax:'Sax alto',tbn:'Trombón'};
+const ICO={tec:'🎹',gui:'🎸',baj:'🎸',bat:'🥁',voz:'🎤',tpt:'🎺',sax:'🎷',tbn:'🎺'};
+const NIV=[0,25,50,75,100],NIVL=['No la sé','Apenas','La mitad','Casi','Segura'];
+const TIPOS=['Entrada','Tiempo','Notas / tono','Adorno','Transición','Volumen','Final','Letra / guía','Otro'];
+const SECS0=['Intro','Estrofa','Coro','Puente','Final'];
+const ROLES={admin:'Administrador',lider:'Líder de alabanza',encargado:'Encargado de instrumento',musico:'Músico'};
+const META_DIAS=7;
+const $=id=>document.getElementById(id);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hoy=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const dOf=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d)};
+const dias=(a,b)=>Math.round((dOf(b)-dOf(a))/864e5);
+const fFecha=s=>{if(!s)return'';const t=dOf(s).toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'});return t[0].toUpperCase()+t.slice(1)};
+const fCorta=s=>s?dOf(s).toLocaleDateString('es-MX',{day:'numeric',month:'short'}):'';
+const tsDay=t=>{try{const d=t&&t.toDate?t.toDate():t?new Date(t):null;return d?d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'):null}catch(_){return null}};
+const pctC=v=>v==null?'var(--mute)':v>=85?'#2e7d32':v>=60?'#b7791f':'#c2311f';
+const estado=v=>v==null?['Sin datos','na']:v>=85?['Lista','ok']:v>=60?['Casi','mid']:['Falta','bad'];
+const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null;
+const bar=(v,w)=>`<span class="tbar"${w?` style="width:${w}"`:''}><i style="width:${v||0}%;background:${pctC(v)}"></i></span>`;
+
+const S={me:null,on:false,users:[],cantos:[],listas:[],adornos:[],av:{},cf:{},err:{},tab:'hoy',canto:null,vinst:null,edit:null,ens:{lista:null,canto:null,sec:null,tipo:null,who:null},q:'',filt:'all',msg:''};
+const role=()=>S.me&&S.me.rol||'';
+const isAdmin=()=>role()=='admin',isLider=()=>isAdmin()||role()=='lider',isStaff=()=>isLider()||role()=='encargado';
+const cargo=()=>isAdmin()?Object.keys(INSTS):(S.me&&S.me.cargo)||[];
+const canAdorno=i=>isAdmin()||(role()=='encargado'&&cargo().includes(i));
+const active=()=>S.users.filter(u=>u.activo!==false);
+const uById=id=>S.users.find(u=>u.id==id);
+const cById=id=>S.cantos.find(c=>c.id==id);
+const secsOf=c=>(c&&c.secciones&&c.secciones.length)?c.secciones:SECS0;
+
+// ---------- Cálculos ----------
+function yoSec(pid,cid,sec){const a=S.av[pid];const v=a&&a.c&&a.c[cid]&&a.c[cid].s&&a.c[cid].s[sec];return typeof v=='number'?v:null}
+function okSec(pid,cid,sec){const a=S.cf[pid];const v=a&&a.c&&a.c[cid]&&a.c[cid][sec];return typeof v=='number'?v:null}
+function yoPct(pid,cid){const c=cById(cid);if(!c)return null;const v=secsOf(c).map(s=>yoSec(pid,cid,s));return v.every(x=>x==null)?null:avg(v.map(x=>x||0))}
+function okPct(pid,cid){const c=cById(cid);if(!c)return null;const v=secsOf(c).map(s=>okSec(pid,cid,s));return v.every(x=>x==null)?null:avg(v.map((x,i)=>x??yoSec(pid,cid,secsOf(c)[i])??0))}
+function effPct(pid,cid){const o=okPct(pid,cid);return o!=null?o:yoPct(pid,cid)}
+function errs(){return Object.values(S.err)}
+function openErrs(f){return errs().filter(e=>!e.resuelto&&(!f||f(e)))}
+function plays(l){const ids=(l&&l.musicos&&l.musicos.length)?l.musicos:active().map(u=>u.id);return ids.map(uById).filter(u=>u&&u.activo!==false)}
+function ready(cid,people){const v=people.map(u=>[u,effPct(u.id,cid)]);const nums=v.map(x=>x[1]??0);
+ const mn=v.length?v.reduce((a,b)=>((b[1]??0)<(a[1]??0)?b:a)):null;
+ return{avg:v.length?avg(nums):null,min:mn?mn[1]??0:null,minWho:mn?mn[0]:null,sinDato:v.filter(x=>x[1]==null).length}}
+function nextList(){const t=hoy();return S.listas.filter(l=>l.fecha>=t).sort((a,b)=>a.fecha.localeCompare(b.fecha))[0]||null}
+function pastLists(){const t=hoy();return S.listas.filter(l=>l.fecha<t).sort((a,b)=>b.fecha.localeCompare(a.fecha))}
+function anticip(l){return l&&l.pubDia?dias(l.pubDia,l.fecha):null}
+
+// ---------- Conexión ----------
+const unsubs=[];
+function start(){
+ if(S.on||!window.FB)return;S.on=true;
+ const L=(c,k,w)=>unsubs.push(FB.listen(c,docs=>{if(k=='av'||k=='cf'){S[k]={};docs.forEach(d=>S[k][d.id]=d)}else S[k]=docs;draw()},w,e=>{S.msg='No se pudo leer '+c+' ('+(e.code||e)+').';draw()}));
+ L('usuarios','users');L('cantos','cantos');L('listas','listas');L('adornos','adornos');L('avance','av');L('confirma','cf');
+ const cut=new Date(Date.now()-120*864e5);const cs=cut.getFullYear()+'-'+String(cut.getMonth()+1).padStart(2,'0')+'-'+String(cut.getDate()).padStart(2,'0');
+ const merge=docs=>{docs.forEach(d=>S.err[d.id]=d);draw()};
+ unsubs.push(FB.listen('errores',docs=>{for(const k in S.err)if(S.err[k].fecha>=cs&&!docs.find(d=>d.id==k))delete S.err[k];merge(docs)},['fecha','>=',cs]));
+ unsubs.push(FB.listen('errores',docs=>{for(const k in S.err)if(!S.err[k].resuelto&&S.err[k].fecha<cs&&!docs.find(d=>d.id==k))delete S.err[k];merge(docs)},['resuelto','==',false]));
+}
+let drawT=null;function draw(){clearTimeout(drawT);drawT=setTimeout(render,30)}
+
+// ---------- Pantallas ----------
+function render(){
+ const root=$('team');if(!root)return;
+ const me=S.me;
+ if(!window.FB){root.innerHTML='<div class="empty">El Equipo necesita internet. Revisa tu conexión y recarga la página.</div>';return}
+ if(!me||!(me.pid||me.google)){root.innerHTML=`<div class="empty"><h2>Equipo de alabanza</h2><p>Aquí cada músico ve su repertorio, sus adornos, cuánto se sabe cada canto y la lista del próximo domingo.</p><p><b>Para entrar necesitas tu propio usuario.</b> Pídeselo a Gabriel y luego toca <b>Salir</b> (arriba) para entrar con él.</p></div>`;return}
+ const tabs=[['hoy','Próxima lista'],['rep','Repertorio'],['tab','Tablero']];
+ if(isStaff())tabs.push(['ens','Ensayo']);if(isAdmin())tabs.push(['adm','Personas']);
+ const yo=me.pid&&uById(me.pid);
+ let h=`<div class="tmhead"><div><b>${esc(me.nombre)}</b> · ${esc(ROLES[me.rol]||me.rol)}${yo&&yo.insts&&yo.insts.length?' · '+yo.insts.map(i=>ICO[i]+' '+INSTS[i]).join(', '):''}</div></div>
+ <div class="tmtabs" role="tablist">${tabs.map(([k,n])=>`<button class="tmt" role="tab" aria-selected="${S.tab==k}" data-act="tab" data-v="${k}">${n}</button>`).join('')}</div>`;
+ if(S.msg)h+=`<p class="tmsg" role="alert">${esc(S.msg)} <button class="b sm" data-act="msgx">✕</button></p>`;
+ try{h+=({hoy:vHoy,rep:vRep,tab:vTab,ens:vEns,adm:vAdm}[S.tab]||vHoy)()}catch(e){console.error(e);h+='<p class="note">Error al mostrar: '+esc(e.message)+'</p>'}
+ const y=scrollY;root.innerHTML=h;scrollTo(0,y);
+ afterRender();
+}
+
+// --- Próxima lista ---
+function vHoy(){
+ const l=nextList(),me=S.me;let h='';
+ if(S.edit&&S.edit.k=='lista')return vListaEdit();
+ if(!l){h+=`<div class="card"><h2>No hay lista próxima</h2><p class="note">Cuando el líder publique la lista del domingo, aquí la verás con tiempo para ensayar.</p>${isLider()?'<button class="b main" data-act="lnew">+ Publicar lista</button>':''}</div>`}
+ else{
+  const ppl=plays(l),cs=(l.cantos||[]).map(cById).filter(Boolean),falta=dias(hoy(),l.fecha),an=anticip(l);
+  const rs=cs.map(c=>[c,ready(c.id,ppl)]);
+  const bad=rs.filter(([,r])=>(r.avg??0)<60||(r.min??0)<40).length,mid=rs.filter(([,r])=>(r.avg??0)<85).length;
+  const ver=!cs.length?['Lista vacía','na']:bad?[`En riesgo: ${bad} canto${bad>1?'s':''} sin preparar`,'bad']:mid?['Casi lista: hay que reforzar','mid']:['Se puede tocar con excelencia','ok'];
+  h+=`<div class="card hero"><div class="hrow"><div><small>Próxima lista</small><h2>${esc(l.titulo||'Servicio')}</h2><div class="cap">${esc(fFecha(l.fecha))}</div></div>
+   <div class="big"><b>${falta==0?'Hoy':falta}</b><small>${falta==0?'':falta==1?'día':'días'}</small></div></div>
+   <p class="verd ${ver[1]}">${ver[0]}</p>
+   <p class="note">${an!=null?`Se publicó con <b style="color:${an>=META_DIAS?'#2e7d32':'#c2311f'}">${an} día${an==1?'':'s'}</b> de anticipación (meta: ${META_DIAS}).`:''} Tocan ${ppl.length} músicos.</p>
+   ${isLider()?`<div class="row"><button class="b sm" data-act="ledit" data-id="${l.id}">Editar lista</button><button class="b sm" data-act="lnew">+ Otra lista</button></div>`:''}</div>`;
+  h+='<div class="clist">'+rs.map(([c,r],k)=>{const my=me.pid?effPct(me.pid,c.id):null,oe=openErrs(e=>e.canto==c.id).length,st=estado(r.avg);
+   return`<button class="crow" data-act="canto" data-id="${c.id}"><span class="num">${k+1}</span><span class="ct"><b>${esc(c.titulo)}</b><small>${c.tono?'Tono '+esc(c.tono)+' · ':''}${c.bpm?'♩ '+c.bpm+' · ':''}${oe?`<span style="color:#c2311f">${oe} error${oe>1?'es':''} abierto${oe>1?'s':''}</span>`:'sin errores abiertos'}</small>
+    <span class="mini2">${me.pid?`<span>Yo ${my??'—'}%</span>${bar(my,'70px')}`:''}<span>Equipo ${r.avg??'—'}%</span>${bar(r.avg,'70px')}</span>
+    ${r.minWho&&(r.min??0)<60?`<small>Más bajo: ${esc(r.minWho.nombre)} (${r.min}%)</small>`:''}</span><span class="pill ${st[1]}">${st[0]}</span></button>`}).join('')+'</div>';
+ }
+ if(me.pid){const mine=openErrs(e=>e.pid==me.pid||(!e.pid&&e.inst&&(uById(me.pid)?.insts||[]).includes(e.inst)));
+  if(mine.length)h+=`<div class="card"><h3>Lo que te toca corregir (${mine.length})</h3>${mine.slice(0,12).map(errRow).join('')}</div>`}
+ const past=pastLists().slice(0,6);
+ if(past.length)h+=`<details class="card"><summary><b>Listas anteriores</b></summary>${past.map(l=>`<p>${esc(fCorta(l.fecha))} · ${esc(l.titulo||'')} · ${(l.cantos||[]).length} cantos${anticip(l)!=null?' · '+anticip(l)+' días de anticipación':''} ${isLider()?`<button class="b sm" data-act="ledit" data-id="${l.id}">Editar</button>`:''}</p>`).join('')}</details>`;
+ if(me.pid)h+=`<p class="note" style="margin-top:18px"><button class="b sm" data-act="mypw">Cambiar mi contraseña</button></p>`;
+ return h;
+}
+function errRow(e){const c=cById(e.canto),u=e.pid&&uById(e.pid);
+ return`<div class="erow${e.resuelto?' done':''}"><div><b>${esc(c?c.titulo:'(canto)')}</b> · ${esc(e.seccion||'')} · <span class="tag">${esc(e.tipo||'')}</span><br><small>${u?esc(u.nombre):e.inst?ICO[e.inst]+' '+esc(INSTS[e.inst]||e.inst):'Todos'} · ${esc(fCorta(e.fecha))}${e.nota?' · '+esc(e.nota):''}${e.practicado?' · <b style="color:#2e7d32">ya lo practicó</b>':''}</small></div>
+ <div class="row">${S.me.pid&&e.pid==S.me.pid&&!e.practicado&&!e.resuelto?`<button class="b sm" data-act="eprac" data-id="${e.id}">Ya lo practiqué</button>`:''}${isStaff()&&!e.resuelto?`<button class="b sm" data-act="eok" data-id="${e.id}">✓ Corregido</button>`:''}${isStaff()?`<button class="b sm" data-act="edel" data-id="${e.id}" aria-label="Borrar">🗑</button>`:''}</div></div>`}
+
+function vListaEdit(){const E=S.edit.d;
+ const sel=new Set(E.cantos),pick=S.cantos.slice().sort((a,b)=>a.titulo.localeCompare(b.titulo,'es'));
+ return`<div class="card"><h2>${E.id?'Editar lista':'Publicar lista'}</h2>
+ <label class="lab">Fecha<input type="date" class="tin" id="lfe" value="${esc(E.fecha)}"></label>
+ <label class="lab">Nombre<input class="tin" id="lti" value="${esc(E.titulo)}" placeholder="Servicio dominical"></label>
+ <h3>Orden de los cantos</h3><ol class="litems">${E.cantos.map((id,k)=>{const c=cById(id);return`<li><span>${esc(c?c.titulo:'(borrado)')}</span><span class="lb"><button class="b sm" data-act="lup" data-k="${k}" aria-label="Subir">↑</button><button class="b sm" data-act="ldn" data-k="${k}" aria-label="Bajar">↓</button><button class="b sm" data-act="lrm" data-k="${k}" aria-label="Quitar">✕</button></span></li>`}).join('')||'<li class="note">Agrega cantos de abajo.</li>'}</ol>
+ <h3>Agregar del repertorio</h3><div class="chips">${pick.filter(c=>!sel.has(c.id)).map(c=>`<button class="chip" data-act="ladd" data-id="${c.id}">+ ${esc(c.titulo)}</button>`).join('')||'<span class="note">Primero agrega cantos en Repertorio.</span>'}</div>
+ <h3>¿Quiénes tocan?</h3><div class="chips">${active().map(u=>`<label class="chip ck"><input type="checkbox" data-act="lmus" value="${u.id}"${!E.musicos.length||E.musicos.includes(u.id)?' checked':''}> ${esc(u.nombre)}</label>`).join('')}</div>
+ <div class="row" style="margin-top:14px"><button class="b main" data-act="lsave">Guardar y publicar</button><button class="b" data-act="cancel">Cancelar</button>${E.id?'<button class="b" data-act="ldel">Borrar lista</button>':''}</div></div>`}
+
+// --- Repertorio ---
+function vRep(){
+ if(S.edit&&S.edit.k=='canto')return vCantoEdit();
+ if(S.edit&&S.edit.k=='adorno')return vAdornoNew();
+ if(S.canto&&cById(S.canto))return vCanto(cById(S.canto));
+ const me=S.me,l=nextList(),inL=new Set(l?l.cantos||[]:[]);
+ let cs=S.cantos.slice().sort((a,b)=>a.titulo.localeCompare(b.titulo,'es'));
+ const q=S.q.toLowerCase().trim();if(q)cs=cs.filter(c=>c.titulo.toLowerCase().includes(q));
+ if(S.filt=='next')cs=cs.filter(c=>inL.has(c.id));
+ if(S.filt=='me'&&me.pid)cs=cs.filter(c=>(effPct(me.pid,c.id)??0)<85);
+ const ppl=active();
+ let h=`<div class="row"><input class="tin" id="rq" placeholder="Buscar canto" value="${esc(S.q)}" style="flex:1 1 180px">${isLider()?'<button class="b main" data-act="cnew">+ Canto</button>':''}</div>
+ <div class="seg2" style="margin:10px 0" role="group" aria-label="Filtro"><button class="b" aria-pressed="${S.filt=='all'}" data-act="filt" data-v="all">Todos (${S.cantos.length})</button><button class="b" aria-pressed="${S.filt=='next'}" data-act="filt" data-v="next">Próxima lista</button>${me.pid?`<button class="b" aria-pressed="${S.filt=='me'}" data-act="filt" data-v="me">Me falta</button>`:''}</div>`;
+ if(!S.cantos.length)h+=`<div class="empty">Todavía no hay cantos en el repertorio.${isLider()?' Toca <b>+ Canto</b> para agregar el primero.':''}</div>`;
+ h+='<div class="clist">'+cs.map(c=>{const my=me.pid?effPct(me.pid,c.id):null,r=ready(c.id,ppl),na=S.adornos.filter(a=>a.canto==c.id&&a.listo).length;
+  return`<button class="crow" data-act="canto" data-id="${c.id}"><span class="ct"><b>${esc(c.titulo)}${inL.has(c.id)?' <span class="tag">próxima</span>':''}</b><small>${c.tono?'Tono '+esc(c.tono)+' · ':''}${na} adorno${na==1?'':'s'} grabado${na==1?'':'s'}</small>
+  <span class="mini2">${me.pid?`<span>Yo ${my??'—'}%</span>${bar(my,'70px')}`:''}<span>Equipo ${r.avg??'—'}%</span>${bar(r.avg,'70px')}</span></span></button>`}).join('')+'</div>';
+ return h}
+
+function vCanto(c){
+ const me=S.me,yo=me.pid&&uById(me.pid),myI=(yo&&yo.insts)||[];
+ const allI=Object.keys(INSTS),withA=new Set(S.adornos.filter(a=>a.canto==c.id).map(a=>a.inst));
+ if(!S.vinst||!INSTS[S.vinst])S.vinst=myI[0]||[...withA][0]||'tec';
+ const vi=S.vinst,secs=secsOf(c),ad=S.adornos.filter(a=>a.canto==c.id&&a.inst==vi).sort((a,b)=>secs.indexOf(a.seccion)-secs.indexOf(b.seccion)||(a.titulo||'').localeCompare(b.titulo||''));
+ const songs=window.ALAB?ALAB.songs():[],hasN=c.notas&&songs.some(s=>s.t==c.notas);
+ let h=`<button class="b sm" data-act="back">← Repertorio</button>
+ <div class="card hero"><h2 style="margin:6px 0 2px">${esc(c.titulo)}</h2><div class="cap">${[c.tono&&'Tono '+esc(c.tono),c.bpm&&'♩ '+c.bpm,c.compas&&esc(c.compas)].filter(Boolean).join(' · ')}</div>
+ ${c.nota?`<p>${esc(c.nota)}</p>`:''}<div class="row">${c.ref?`<a class="b sm lnk" href="${esc(c.ref)}" target="_blank" rel="noopener">▶ Escuchar original</a>`:''}${hasN?`<button class="b sm" data-act="notas" data-t="${esc(c.notas)}">🎺 Ver notas de metales</button>`:''}${isLider()?`<button class="b sm" data-act="cedit" data-id="${c.id}">Editar canto</button>`:''}</div></div>`;
+ // Instrumento
+ h+=`<h3>Adornos por instrumento</h3><div class="chips">${allI.map(i=>`<button class="chip${i==vi?' on':''}" data-act="vinst" data-v="${i}">${ICO[i]} ${INSTS[i]}${myI.includes(i)?' ★':''}${withA.has(i)?'':' <small>(0)</small>'}</button>`).join('')}</div>`;
+ h+=ad.length?ad.map(a=>adCard(a)).join(''):`<div class="empty">Todavía no hay adornos de ${INSTS[vi]} para este canto.${canAdorno(vi)?'':' Cuando el encargado los grabe, aparecen aquí.'}</div>`;
+ if(canAdorno(vi))h+=`<button class="b main" data-act="anew" data-i="${vi}" style="margin-top:8px">🎙 Grabar o subir adorno de ${INSTS[vi]}</button>`;
+ // Mi avance
+ if(me.pid){h+=`<div class="card"><h3>¿Cuánto te lo sabes? <small class="note">(lo marcas tú; el encargado lo confirma en el ensayo)</small></h3>
+  ${secs.map(s=>{const v=yoSec(me.pid,c.id,s),o=okSec(me.pid,c.id,s);return`<div class="srow"><b class="sn">${esc(s)}</b><div class="lv">${NIV.map((n,k)=>`<button class="lvb${v===n?' on':''}" data-act="self" data-s="${esc(s)}" data-n="${n}" title="${NIVL[k]}">${n}%<small>${NIVL[k]}</small></button>`).join('')}</div>${o!=null?`<small class="okv" style="color:${pctC(o)}">Confirmado en ensayo: ${o}%</small>`:''}</div>`}).join('')}
+  <p class="note">Tu total: <b>${yoPct(me.pid,c.id)??'—'}%</b>${okPct(me.pid,c.id)!=null?` · confirmado: <b>${okPct(me.pid,c.id)}%</b>`:''}</p></div>`}
+ // Errores
+ const oe=openErrs(e=>e.canto==c.id);
+ h+=`<div class="card"><h3>Errores abiertos (${oe.length})</h3>${oe.length?oe.map(errRow).join(''):'<p class="note">Nada pendiente en este canto.</p>'}</div>`;
+ // Equipo
+ const ppl=active();
+ h+=`<div class="card"><h3>El equipo en este canto</h3><div class="tscroll"><table class="mx"><thead><tr><th>Músico</th>${secs.map(s=>`<th>${esc(s)}</th>`).join('')}<th>Total</th></tr></thead><tbody>${ppl.map(u=>`<tr><td>${esc(u.nombre)}<br><small>${(u.insts||[]).map(i=>ICO[i]).join(' ')}</small></td>${secs.map(s=>{const o=okSec(u.id,c.id,s),y=yoSec(u.id,c.id,s),v=o??y;return`<td class="cell" style="--c:${pctC(v)}">${v==null?'—':v}${o!=null?'<sup>✓</sup>':''}</td>`}).join('')}<td class="cell tot" style="--c:${pctC(effPct(u.id,c.id))}">${effPct(u.id,c.id)??'—'}</td></tr>`).join('')}</tbody></table></div><p class="note">✓ = confirmado en el ensayo. Sin ✓ = lo que marcó el músico.</p></div>`;
+ return h}
+
+function adCard(a){const u=a.autorPid&&uById(a.autorPid),mine=canAdorno(a.inst);
+ const n=S.me.pid&&S.av[S.me.pid]&&S.av[S.me.pid].esc&&S.av[S.me.pid].esc[a.id];
+ return`<div class="card ad" id="ad-${a.id}"><div class="hrow"><div><span class="tag">${esc(a.seccion||'')}</span> <b>${esc(a.titulo||'Adorno')}</b><br><small class="note">${a.tipo=='video'?'🎥 Video':'🎙 Audio'}${a.dur?' · '+Math.round(a.dur)+' s':''}${u?' · '+esc(u.nombre):''}${n&&n.n?` · lo has escuchado ${n.n} ${n.n==1?'vez':'veces'}`:''}</small></div>
+ ${mine?`<button class="b sm" data-act="adel" data-id="${a.id}" aria-label="Borrar adorno">🗑</button>`:''}</div>
+ ${a.nota?`<p>${esc(a.nota)}</p>`:''}${a.link?`<p><a href="${esc(a.link)}" target="_blank" rel="noopener">Ver referencia</a></p>`:''}
+ ${a.listo?`<div class="pl" data-aid="${a.id}"><button class="b main" data-act="load" data-id="${a.id}">▶ Practicar</button></div>`:'<p class="note">Subiendo…</p>'}</div>`}
+
+function vCantoEdit(){const E=S.edit.d,songs=window.ALAB?ALAB.songs():[];
+ return`<div class="card"><h2>${E.id?'Editar canto':'Nuevo canto'}</h2>
+ <label class="lab">Nombre del canto<input class="tin" id="ct" value="${esc(E.titulo||'')}"></label>
+ <div class="row"><label class="lab" style="flex:1">Tono<input class="tin" id="cto" value="${esc(E.tono||'')}" placeholder="Ej. Sol"></label><label class="lab" style="flex:1">Tempo (♩)<input class="tin" id="cbp" type="number" min="30" max="240" value="${esc(E.bpm||'')}"></label><label class="lab" style="flex:1">Compás<input class="tin" id="ccp" value="${esc(E.compas||'')}" placeholder="4/4"></label></div>
+ <label class="lab">Secciones (separadas por coma, en orden)<input class="tin" id="cse" value="${esc((E.secciones||SECS0).join(', '))}"></label>
+ <label class="lab">Liga del original (YouTube)<input class="tin" id="crf" value="${esc(E.ref||'')}" placeholder="https://youtu.be/…"></label>
+ <label class="lab">Partitura de metales en la app (opcional)<select id="cno" class="tin"><option value="">— ninguna —</option>${songs.map(s=>`<option${s.t==E.notas?' selected':''}>${esc(s.t)}</option>`).join('')}</select></label>
+ <label class="lab">Indicaciones para todos<textarea class="tin" id="cnt" rows="3">${esc(E.nota||'')}</textarea></label>
+ <div class="row"><button class="b main" data-act="csave">Guardar</button><button class="b" data-act="cancel">Cancelar</button>${E.id&&isAdmin()?'<button class="b" data-act="cdel">Borrar canto</button>':''}</div></div>`}
+
+function vAdornoNew(){const E=S.edit.d,c=cById(E.canto);
+ return`<div class="card"><h2>Nuevo adorno · ${ICO[E.inst]} ${INSTS[E.inst]}</h2><p class="note">${esc(c?c.titulo:'')}</p>
+ <label class="lab">Sección<select id="asec" class="tin">${secsOf(c).map(s=>`<option${s==E.seccion?' selected':''}>${esc(s)}</option>`).join('')}</select></label>
+ <label class="lab">Nombre del adorno<input class="tin" id="atit" value="${esc(E.titulo||'')}" placeholder="Ej. Redoble de entrada al coro"></label>
+ <label class="lab">Cómo tocarlo (opcional)<textarea class="tin" id="anot" rows="2" placeholder="Ej. Entra en el tiempo 4, staccato">${esc(E.nota||'')}</textarea></label>
+ <div id="recbox">${E.blob?`<p><b>Listo para guardar:</b> ${E.tipo=='video'?'video':'audio'} de ${Math.round(E.dur||0)} s (${(E.blob.size/1048576).toFixed(1)} MB)</p><div id="recprev"></div><div class="row"><button class="b main" data-act="asave">Guardar adorno</button><button class="b" data-act="aredo">Volver a grabar</button></div>`
+  :`<div class="row"><button class="b main" data-act="rec" data-v="audio">🎙 Grabar audio</button><button class="b main" data-act="rec" data-v="video">🎥 Grabar video</button><label class="b" style="display:inline-flex;align-items:center;cursor:pointer">📁 Subir archivo<input type="file" id="afile" accept="audio/*,video/*" hidden></label></div><p class="note">Graba solo el pedazo del adorno (hasta ${MAXV} s de video o ${MAXA/60} min de audio). Archivos de hasta ${MAXMB} MB.</p>`}</div>
+ <p id="aprog" class="note" role="status"></p>
+ <button class="b" data-act="cancel">Cancelar</button></div>`}
+
+// --- Tablero ---
+function vTab(){
+ const l=nextList(),ppl=l?plays(l):active(),cs=l?(l.cantos||[]).map(cById).filter(Boolean):[];
+ let h='';
+ if(l&&cs.length){h+=`<div class="card"><h3>Próxima lista · ${esc(fCorta(l.fecha))}: ¿quién está listo?</h3><div class="tscroll"><table class="mx"><thead><tr><th>Músico</th>${cs.map((c,k)=>`<th title="${esc(c.titulo)}">${k+1}. ${esc(c.titulo.length>14?c.titulo.slice(0,13)+'…':c.titulo)}</th>`).join('')}<th>Prom.</th></tr></thead><tbody>
+  ${ppl.map(u=>{const v=cs.map(c=>effPct(u.id,c.id));return`<tr><td>${esc(u.nombre)}</td>${cs.map((c,k)=>`<td class="cell" style="--c:${pctC(v[k])}">${v[k]??'—'}${okPct(u.id,c.id)!=null?'<sup>✓</sup>':''}</td>`).join('')}<td class="cell tot" style="--c:${pctC(avg(v.map(x=>x??0)))}">${avg(v.map(x=>x??0))}</td></tr>`}).join('')}
+  <tr class="sum"><td>Canto</td>${cs.map(c=>{const r=ready(c.id,ppl);return`<td class="cell tot" style="--c:${pctC(r.avg)}">${r.avg??'—'}</td>`}).join('')}<td></td></tr></tbody></table></div>
+  <p class="note">Verde ≥ 85% · Amarillo 60–84% · Rojo &lt; 60%. ✓ = confirmado en ensayo.</p></div>`}
+ // Errores
+ const E=errs(),open=E.filter(e=>!e.resuelto),d30=new Date(Date.now()-30*864e5),res30=E.filter(e=>e.resuelto&&e.resueltoDia&&dOf(e.resueltoDia)>=d30).length;
+ const grp=(arr,f)=>{const m={};arr.forEach(e=>{const k=f(e);if(k)m[k]=(m[k]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1])};
+ const bars=(rows,lab)=>{const mx=Math.max(1,...rows.map(r=>r[1]));return rows.length?rows.slice(0,8).map(([k,v])=>`<div class="hb"><span>${lab?lab(k):esc(k)}</span><i style="width:${v/mx*100}%"></i><b>${v}</b></div>`).join(''):'<p class="note">Sin datos todavía.</p>'};
+ h+=`<div class="kpis"><div class="kpi"><b style="color:${open.length?'#c2311f':'#2e7d32'}">${open.length}</b><small>errores abiertos</small></div><div class="kpi"><b style="color:#2e7d32">${res30}</b><small>corregidos en 30 días</small></div>`;
+ const al=S.listas.filter(x=>anticip(x)!=null).sort((a,b)=>b.fecha.localeCompare(a.fecha)).slice(0,8),aav=avg(al.map(anticip));
+ h+=`<div class="kpi"><b style="color:${aav==null?'inherit':aav>=META_DIAS?'#2e7d32':'#c2311f'}">${aav??'—'}</b><small>días de anticipación promedio (meta ${META_DIAS})</small></div>`;
+ const conf=active().map(u=>{const d=S.cantos.map(c=>{const y=yoPct(u.id,c.id),o=okPct(u.id,c.id);return y!=null&&o!=null?y-o:null}).filter(x=>x!=null);return[u,avg(d),d.length]}).filter(x=>x[2]);
+ h+=`<div class="kpi"><b>${S.cantos.length}</b><small>cantos en repertorio</small></div></div>`;
+ h+=`<div class="grid2"><div class="card"><h3>Errores abiertos por canto</h3>${bars(grp(open,e=>e.canto),k=>esc(cById(k)?.titulo||'(borrado)'))}</div>
+ <div class="card"><h3>Por tipo de error</h3>${bars(grp(open,e=>e.tipo))}</div>
+ <div class="card"><h3>Por sección</h3>${bars(grp(open,e=>e.seccion))}</div>
+ <div class="card"><h3>Por instrumento</h3>${bars(grp(open,e=>e.inst||(e.pid&&(uById(e.pid)?.insts||[])[0])),k=>ICO[k]+' '+esc(INSTS[k]||k))}</div></div>`;
+ const fechas=grp(E,e=>e.fecha).sort((a,b)=>a[0].localeCompare(b[0])).slice(-8);
+ h+=`<div class="card"><h3>Errores anotados por ensayo</h3>${fechas.length?`<div class="vb">${fechas.map(([f,v])=>{const mx=Math.max(...fechas.map(x=>x[1]));return`<div><b>${v}</b><i style="height:${v/mx*100}%"></i><small>${esc(fCorta(f))}</small></div>`}).join('')}</div><p class="note">Si la barra baja de un ensayo a otro, el equipo va mejorando.</p>`:'<p class="note">Aún no hay ensayos con errores anotados.</p>'}</div>`;
+ h+=`<div class="card"><h3>Anticipación de las listas</h3>${al.length?`<div class="vb">${al.slice().reverse().map(x=>`<div><b>${anticip(x)}</b><i style="height:${Math.min(100,anticip(x)/14*100)}%;background:${anticip(x)>=META_DIAS?'#2e7d32':'#c2311f'}"></i><small>${esc(fCorta(x.fecha))}</small></div>`).join('')}</div><p class="note">Días entre que se publicó la lista y el servicio. Menos de ${META_DIAS} días deja poco tiempo para ensayar en casa.</p>`:'<p class="note">Todavía no hay listas publicadas.</p>'}</div>`;
+ // Práctica en casa
+ h+=`<div class="card"><h3>Práctica en casa</h3><div class="tscroll"><table class="mx"><thead><tr><th>Músico</th><th>Última vez que marcó avance</th><th>Adornos escuchados</th><th>Se califica vs ensayo</th></tr></thead><tbody>${active().map(u=>{const a=S.av[u.id],last=a&&tsDay(a.t),es=a&&a.esc?Object.values(a.esc).reduce((x,y)=>x+(y.n||0),0):0,g=conf.find(x=>x[0]==u);const dd=last?dias(last,hoy()):null;
+  return`<tr><td>${esc(u.nombre)}</td><td style="color:${dd==null?'var(--mute)':dd<=7?'#2e7d32':'#c2311f'}">${dd==null?'nunca':dd==0?'hoy':'hace '+dd+' día'+(dd==1?'':'s')}</td><td>${es}</td><td>${g?(g[1]>0?'+':'')+g[1]+' pts':'—'}</td></tr>`}).join('')}</tbody></table></div><p class="note">“Se califica vs ensayo”: +15 quiere decir que la persona se pone 15 puntos más de lo que se confirmó en el ensayo.</p></div>`;
+ return h}
+
+// --- Ensayo (anotar errores y confirmar) ---
+function vEns(){
+ const E=S.ens,l=E.lista?S.listas.find(x=>x.id==E.lista):nextList();
+ const cs=l?(l.cantos||[]).map(cById).filter(Boolean):S.cantos.slice().sort((a,b)=>a.titulo.localeCompare(b.titulo,'es'));
+ if(!E.canto||!cById(E.canto))E.canto=cs[0]&&cs[0].id;
+ const c=cById(E.canto);if(!c)return'<div class="empty">Agrega cantos al repertorio para usar el modo ensayo.</div>';
+ const secs=secsOf(c),ppl=(l?plays(l):active()).filter(u=>isLider()||(u.insts||[]).some(i=>cargo().includes(i)));
+ if(!E.fecha)E.fecha=hoy();
+ let h=`<div class="row"><label class="lab" style="flex:1 1 160px">Lista<select class="tin" id="elista"><option value="">Todo el repertorio</option>${S.listas.slice().sort((a,b)=>b.fecha.localeCompare(a.fecha)).slice(0,10).map(x=>`<option value="${x.id}"${l&&x.id==l.id?' selected':''}>${esc(fCorta(x.fecha))} · ${esc(x.titulo||'')}</option>`).join('')}</select></label>
+  <label class="lab" style="flex:0 1 160px">Fecha del ensayo<input type="date" class="tin" id="efe" value="${esc(E.fecha)}"></label></div>
+ <div class="chips">${cs.map(x=>`<button class="chip${x.id==E.canto?' on':''}" data-act="ecanto" data-id="${x.id}">${esc(x.titulo)}</button>`).join('')}</div>
+ <div class="card"><h3>Anotar error · ${esc(c.titulo)}</h3>
+ <div class="lab">Sección</div><div class="chips">${secs.map(s=>`<button class="chip${E.sec==s?' on':''}" data-act="esec" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div>
+ <div class="lab">Qué pasó</div><div class="chips">${TIPOS.map(s=>`<button class="chip${E.tipo==s?' on':''}" data-act="etipo" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div>
+ <div class="lab">Quién</div><div class="chips"><button class="chip${E.who=='*'?' on':''}" data-act="ewho" data-v="*">Todos</button>${Object.keys(INSTS).filter(i=>isLider()||cargo().includes(i)).map(i=>`<button class="chip${E.who=='i:'+i?' on':''}" data-act="ewho" data-v="i:${i}">${ICO[i]} ${INSTS[i]}</button>`).join('')}${ppl.map(u=>`<button class="chip${E.who=='p:'+u.id?' on':''}" data-act="ewho" data-v="p:${u.id}">${esc(u.nombre)}</button>`).join('')}</div>
+ <input class="tin" id="enota" placeholder="Detalle (opcional): ej. entró un tiempo antes" style="margin-top:8px">
+ <button class="b main" data-act="eadd" style="margin-top:10px">+ Anotar error</button></div>`;
+ const oe=openErrs(e=>e.canto==c.id);
+ h+=`<div class="card"><h3>Abiertos en este canto (${oe.length})</h3>${oe.map(errRow).join('')||'<p class="note">Ninguno.</p>'}</div>`;
+ h+=`<div class="card"><h3>Confirmar cuánto se lo saben</h3><p class="note">Toca una celda para poner lo que viste en el ensayo. Se guarda al momento.</p><div class="tscroll"><table class="mx"><thead><tr><th>Músico</th>${secs.map(s=>`<th>${esc(s)}</th>`).join('')}</tr></thead><tbody>${ppl.map(u=>`<tr><td>${esc(u.nombre)}<br><small>${(u.insts||[]).map(i=>ICO[i]).join(' ')}</small></td>${secs.map(s=>{const o=okSec(u.id,c.id,s),y=yoSec(u.id,c.id,s);return`<td><select class="csel" data-act="conf" data-p="${u.id}" data-s="${esc(s)}" style="--c:${pctC(o)}" aria-label="${esc(u.nombre+' '+s)}"><option value="">${y!=null?'('+y+')':'—'}</option>${NIV.map(n=>`<option value="${n}"${o===n?' selected':''}>${n}</option>`).join('')}</select></td>`}).join('')}</tr>`).join('')}</tbody></table></div><p class="note">Entre paréntesis: lo que marcó el músico.</p></div>`;
+ return h}
+
+// --- Personas y ajustes (admin) ---
+function vAdm(){
+ if(S.edit&&S.edit.k=='user')return vUserEdit();
+ let h=`<div class="row"><button class="b main" data-act="unew">+ Nueva persona</button></div>
+ <div class="tscroll"><table class="mx left"><thead><tr><th>Nombre</th><th>Usuario</th><th>Rol</th><th>Instrumentos</th><th></th></tr></thead><tbody>${S.users.slice().sort((a,b)=>(a.nombre||'').localeCompare(b.nombre||'','es')).map(u=>`<tr${u.activo===false?' class="off"':''}><td>${esc(u.nombre)}${u.activo===false?' <small>(inactivo)</small>':''}</td><td>${esc(u.usuario)}</td><td>${esc(ROLES[u.rol]||u.rol)}${u.rol=='encargado'&&u.cargo?'<br><small>de '+u.cargo.map(i=>INSTS[i]).join(', ')+'</small>':''}</td><td>${(u.insts||[]).map(i=>ICO[i]+' '+INSTS[i]).join('<br>')}</td><td><button class="b sm" data-act="uedit" data-id="${u.id}">Editar</button></td></tr>`).join('')}</tbody></table></div>`;
+ h+=`<div class="card"><h3>Ajustes</h3>
+ <label class="lab">Contraseña del ministerio (la que abre los cantos)<span class="row"><input class="tin" type="password" id="llave" placeholder="Escríbela para guardarla o cambiarla" style="flex:1"><button class="b" data-act="llave">Guardar</button></span></label>
+ <p class="note">Las cuentas del equipo la usan por dentro; los músicos no necesitan saberla.</p>
+ <label class="chk"><input type="checkbox" data-act="solo"${S.solo?' checked':''}> Solo entrar con cuenta (ya no dejar entrar con la contraseña del ministerio)</label>
+ <p class="note">Actívalo cuando todos ya tengan su usuario.</p></div>`;
+ return h}
+function vUserEdit(){const E=S.edit.d,isNew=!E.id;
+ return`<div class="card"><h2>${isNew?'Nueva persona':'Editar · '+esc(E.nombre)}</h2>
+ <label class="lab">Nombre<input class="tin" id="un" value="${esc(E.nombre||'')}"></label>
+ ${isNew?`<label class="lab">Usuario (para entrar, sin espacios)<input class="tin" id="uu" value="${esc(E.usuario||'')}" autocapitalize="none" placeholder="ej. jose.bateria"></label>
+ <label class="lab">Contraseña inicial (mínimo 6)<input class="tin" id="up" value="${esc(E.pw||'')}" autocapitalize="none"></label>`:`<p>Usuario: <b>${esc(E.usuario)}</b> <button class="b sm" data-act="upw">Darle nueva contraseña</button></p>`}
+ <label class="lab">Rol<select class="tin" id="ur">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}"${(E.rol||'musico')==k?' selected':''}>${v}</option>`).join('')}</select></label>
+ <div class="lab">Instrumentos que toca</div><div class="chips">${Object.keys(INSTS).map(i=>`<label class="chip ck"><input type="checkbox" name="ui" value="${i}"${(E.insts||[]).includes(i)?' checked':''}> ${ICO[i]} ${INSTS[i]}</label>`).join('')}</div>
+ <div class="lab">Encargado de (puede grabar adornos y confirmar en ensayo)</div><div class="chips">${Object.keys(INSTS).map(i=>`<label class="chip ck"><input type="checkbox" name="uc" value="${i}"${(E.cargo||[]).includes(i)?' checked':''}> ${INSTS[i]}</label>`).join('')}</div>
+ ${isNew?'':`<label class="chk"><input type="checkbox" id="ua"${E.activo!==false?' checked':''}> Activo (si lo quitas ya no puede entrar)</label>`}
+ <p id="uerr" class="tmsg" role="alert" hidden></p>
+ <div class="row" style="margin-top:12px"><button class="b main" data-act="usave">${isNew?'Crear cuenta':'Guardar'}</button><button class="b" data-act="cancel">Cancelar</button></div></div>`}
+
+// ---------- Acciones ----------
+const act={
+ tab:b=>{S.tab=b.dataset.v;S.edit=null;S.canto=null;stopRec();scrollTo(0,0)},
+ msgx:()=>{S.msg=''},
+ back:()=>{S.canto=null;S.edit=null},
+ cancel:()=>{S.edit=null;stopRec()},
+ canto:b=>{S.canto=b.dataset.id;S.tab='rep';S.edit=null;S.vinst=null;scrollTo(0,0)},
+ vinst:b=>{S.vinst=b.dataset.v},
+ filt:b=>{S.filt=b.dataset.v},
+ notas:b=>{if(window.ALAB)ALAB.goSong(b.dataset.t);return false},
+ // listas
+ lnew:()=>{S.tab='hoy';S.edit={k:'lista',d:{fecha:nextSunday(),titulo:'Servicio dominical',cantos:[],musicos:[]}}},
+ ledit:b=>{const l=S.listas.find(x=>x.id==b.dataset.id);S.edit={k:'lista',d:{...l,cantos:(l.cantos||[]).slice(),musicos:(l.musicos||[]).slice()}};S.tab='hoy'},
+ ladd:b=>{readList();S.edit.d.cantos.push(b.dataset.id)},
+ lrm:b=>{readList();S.edit.d.cantos.splice(+b.dataset.k,1)},
+ lup:b=>{readList();const a=S.edit.d.cantos,k=+b.dataset.k;if(k>0)[a[k-1],a[k]]=[a[k],a[k-1]]},
+ ldn:b=>{readList();const a=S.edit.d.cantos,k=+b.dataset.k;if(k<a.length-1)[a[k+1],a[k]]=[a[k],a[k+1]]},
+ lmus:()=>false,
+ lsave:async()=>{readList();const E=S.edit.d;if(!E.fecha){S.msg='Pon la fecha.';return}if(!E.cantos.length){S.msg='Agrega al menos un canto.';return}
+  const d={fecha:E.fecha,titulo:E.titulo||'Servicio',cantos:E.cantos,musicos:E.musicos,por:S.me.nombre,act:FB.ts()};
+  try{if(E.id)await FB.set('listas/'+E.id,d);else await FB.add('listas',{...d,pubDia:hoy(),publicada:FB.ts()});S.edit=null;S.msg=''}catch(e){S.msg='No se pudo guardar la lista ('+(e.code||e)+').'}},
+ ldel:async()=>{if(!confirm('¿Borrar esta lista?'))return false;try{await FB.del('listas/'+S.edit.d.id);S.edit=null}catch(e){S.msg='No se pudo borrar.'}},
+ // cantos
+ cnew:()=>{S.edit={k:'canto',d:{secciones:SECS0.slice()}}},
+ cedit:b=>{S.edit={k:'canto',d:{...cById(b.dataset.id)}}},
+ csave:async()=>{const v=id=>$(id).value.trim();const t=v('ct');if(!t){S.msg='Escribe el nombre del canto.';return}
+  const d={titulo:t,tono:v('cto'),bpm:+v('cbp')||null,compas:v('ccp'),secciones:v('cse').split(',').map(x=>x.trim()).filter(Boolean),ref:v('crf'),notas:$('cno').value,nota:v('cnt'),act:FB.ts()};
+  if(!d.secciones.length)d.secciones=SECS0.slice();
+  try{if(S.edit.d.id){await FB.set('cantos/'+S.edit.d.id,d);S.canto=S.edit.d.id}else{const id=await FB.add('cantos',{...d,creado:FB.ts()});S.canto=id}S.edit=null;S.msg=''}catch(e){S.msg='No se pudo guardar ('+(e.code||e)+').'}},
+ cdel:async()=>{if(!confirm('¿Borrar el canto? Sus adornos ya no se verán.'))return false;try{await FB.del('cantos/'+S.edit.d.id);S.edit=null;S.canto=null}catch(e){S.msg='No se pudo borrar.'}},
+ // adornos
+ anew:b=>{S.edit={k:'adorno',d:{canto:S.canto,inst:b.dataset.i,seccion:secsOf(cById(S.canto))[0]}}},
+ rec:b=>{readAd();startRec(b.dataset.v);return false},
+ aredo:()=>{readAd();Object.assign(S.edit.d,{blob:null,tipo:null,dur:null})},
+ asave:async()=>{readAd();await saveAdorno();return false},
+ adel:async b=>{const a=S.adornos.find(x=>x.id==b.dataset.id);if(!a||!confirm('¿Borrar el adorno "'+(a.titulo||'')+'"?'))return false;try{await FB.borrarMedia(a.id,a.partes||0);await FB.del('adornos/'+a.id);try{(await caches.open(CK)).delete(ckey(a.id))}catch(_){}}catch(e){S.msg='No se pudo borrar ('+(e.code||e)+').'}},
+ load:b=>{loadPlayer(b.dataset.id);return false},
+ // avance propio
+ self:async b=>{const me=S.me;if(!me.pid)return false;const cid=S.canto,s=b.dataset.s,n=+b.dataset.n;
+  S.av[me.pid]=S.av[me.pid]||{c:{}};S.av[me.pid].c=S.av[me.pid].c||{};S.av[me.pid].c[cid]=S.av[me.pid].c[cid]||{s:{}};S.av[me.pid].c[cid].s[s]=n;
+  try{await FB.set('avance/'+me.pid,{pid:me.pid,nombre:me.nombre,t:FB.ts(),c:{[cid]:{s:{[s]:n},t:FB.ts()}}})}catch(e){S.msg='No se guardó tu avance ('+(e.code||e)+').'}},
+ // errores
+ eprac:async b=>{try{await FB.update('errores/'+b.dataset.id,{practicado:true,practicadoTs:FB.ts()})}catch(e){S.msg='No se pudo marcar.'}},
+ eok:async b=>{try{await FB.update('errores/'+b.dataset.id,{resuelto:true,resueltoDia:hoy(),resueltoPor:S.me.nombre})}catch(e){S.msg='No se pudo marcar.'}},
+ edel:async b=>{if(!confirm('¿Borrar este error?'))return false;try{await FB.del('errores/'+b.dataset.id)}catch(e){S.msg='No se pudo borrar.'}},
+ ecanto:b=>{S.ens.canto=b.dataset.id;S.ens.sec=null},
+ esec:b=>{S.ens.sec=b.dataset.v},etipo:b=>{S.ens.tipo=b.dataset.v},ewho:b=>{S.ens.who=b.dataset.v},
+ eadd:async()=>{const E=S.ens;if(!E.sec||!E.tipo||!E.who){S.msg='Escoge sección, qué pasó y quién.';return}
+  const d={canto:E.canto,seccion:E.sec,tipo:E.tipo,nota:$('enota').value.trim(),fecha:E.fecha||hoy(),resuelto:false,por:S.me.nombre,ts:FB.ts(),pid:null,inst:null};
+  if(E.who.startsWith('p:')){const u=uById(E.who.slice(2));d.pid=u.id;d.nombre=u.nombre;d.inst=(u.insts||[])[0]||null}else if(E.who.startsWith('i:'))d.inst=E.who.slice(2);
+  try{await FB.add('errores',d);E.tipo=null;E.who=null;S.msg=''}catch(e){S.msg='No se pudo anotar ('+(e.code||e)+').'}},
+ conf:()=>false,
+ // personas
+ unew:()=>{S.edit={k:'user',d:{rol:'musico',insts:[],cargo:[],pw:genPw()}}},
+ uedit:b=>{S.edit={k:'user',d:{...uById(b.dataset.id)}}},
+ usave:async()=>{await saveUser();return false},
+ upw:async()=>{await resetPw();return false},
+ llave:async()=>{const pw=$('llave').value;if(!pw)return false;S.msg='Revisando…';draw();
+  if(!(await tryOpen(pw))){S.msg='Esa contraseña no abre los cantos. No se guardó.';return}
+  try{await FB.set('config/llave',{pw});S.msg='Contraseña del ministerio guardada.'}catch(e){S.msg='No se pudo guardar ('+(e.code||e)+').'}},
+ solo:async b=>{try{await FB.set('config/ajustes',{soloCuentas:b.checked});S.solo=b.checked;S.msg=b.checked?'Listo: ahora solo se entra con cuenta.':'Se puede entrar también con la contraseña del ministerio.'}catch(e){S.msg='No se pudo cambiar.'}},
+ mypw:async()=>{const p=prompt('Nueva contraseña (mínimo 6 letras o números):');if(!p)return false;if(p.length<6){alert('Muy corta.');return false}
+  try{await FB.cambiarPw(p);alert('Listo, tu contraseña cambió.')}catch(e){alert(/recent/.test(e.code||'')?'Por seguridad, sal y vuelve a entrar, y luego cámbiala.':'No se pudo cambiar ('+(e.code||e)+').')}return false}
+};
+function nextSunday(){const d=new Date();d.setDate(d.getDate()+((7-d.getDay())%7||7));return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function readList(){const E=S.edit&&S.edit.d;if(!E||!$('lfe'))return;E.fecha=$('lfe').value;E.titulo=$('lti').value.trim();
+ const boxes=[...document.querySelectorAll('[data-act=lmus]')];const on=boxes.filter(x=>x.checked).map(x=>x.value);E.musicos=on.length==boxes.length?[]:on}
+function readAd(){const E=S.edit&&S.edit.d;if(!E||!$('asec'))return;E.seccion=$('asec').value;E.titulo=$('atit').value.trim();E.nota=$('anot').value.trim()}
+const genPw=()=>{const A='abcdefghjkmnpqrstuvwxyz',N='23456789';let s='';for(let i=0;i<4;i++)s+=A[Math.floor(Math.random()*A.length)];for(let i=0;i<3;i++)s+=N[Math.floor(Math.random()*N.length)];return s};
+function uerr(t){const e=$('uerr');if(e){e.hidden=!t;e.textContent=t}}
+function readUser(){const E=S.edit.d;E.nombre=$('un').value.trim().replace(/\s+/g,' ');if($('uu'))E.usuario=FB.clean($('uu').value);if($('up'))E.pw=$('up').value.trim();E.rol=$('ur').value;
+ E.insts=[...document.querySelectorAll('[name=ui]:checked')].map(x=>x.value);E.cargo=[...document.querySelectorAll('[name=uc]:checked')].map(x=>x.value);if($('ua'))E.activo=$('ua').checked;return E}
+async function saveUser(){const E=readUser();
+ if(E.nombre.length<2)return uerr('Escribe el nombre.');
+ if(!E.id){
+  if(E.usuario.length<3)return uerr('El usuario debe tener al menos 3 letras.');
+  if(S.users.some(u=>u.usuario==E.usuario))return uerr('Ese usuario ya existe.');
+  if(E.pw.length<6)return uerr('La contraseña debe tener al menos 6 letras o números.');
+  uerr('Creando cuenta…');
+  try{const {uid,email}=await FB.crearCuenta(E.usuario,E.pw);const pid=FB.newId('usuarios');
+   await FB.set('usuarios/'+pid,{nombre:E.nombre,usuario:E.usuario,rol:E.rol,insts:E.insts,cargo:E.cargo,activo:true,uid,creado:FB.ts()},false);
+   await FB.set('cuentas/'+uid,{pid,rol:E.rol,cargo:E.cargo,activo:true},false);
+   await FB.set('login/'+E.usuario,{e:email},false);
+   const link=location.origin+location.pathname,txt=`Hola ${E.nombre.split(' ')[0]}, ya tienes tu cuenta para la app de alabanza:\n${link}\nUsuario: ${E.usuario}\nContraseña: ${E.pw}\nAhí ves la lista del domingo, tus adornos y marcas cuánto te sabes cada canto.`;
+   S.edit=null;S.msg='';draw();setTimeout(()=>shareBox(txt),60)}
+  catch(e){const c=String(e.code||e);uerr(/operation-not-allowed/.test(c)?'Falta habilitar “Correo/contraseña” en Firebase (Authentication → Método de acceso).':/weak-password/.test(c)?'La contraseña es muy débil (mínimo 6).':'No se pudo crear ('+c+').')}
+  return}
+ try{await FB.set('usuarios/'+E.id,{nombre:E.nombre,rol:E.rol,insts:E.insts,cargo:E.cargo,activo:E.activo!==false});
+  if(E.uid)await FB.set('cuentas/'+E.uid,{pid:E.id,rol:E.rol,cargo:E.cargo,activo:E.activo!==false});S.edit=null;S.msg=''}
+ catch(e){uerr('No se pudo guardar ('+(e.code||e)+').')}}
+async function resetPw(){const E=readUser();const pw=prompt('Nueva contraseña para '+E.nombre+' (mínimo 6):',genPw());if(!pw)return;if(pw.length<6){uerr('Muy corta.');return}
+ uerr('Cambiando…');
+ try{const {uid,email}=await FB.crearCuenta(E.usuario,pw);
+  await FB.set('cuentas/'+uid,{pid:E.id,rol:E.rol,cargo:E.cargo,activo:true},false);
+  if(E.uid&&E.uid!=uid)await FB.del('cuentas/'+E.uid).catch(()=>{});
+  await FB.set('usuarios/'+E.id,{uid});await FB.set('login/'+E.usuario,{e:email},false);E.uid=uid;
+  uerr('');shareBox(`${E.nombre.split(' ')[0]}, tu nueva contraseña para la app de alabanza:\nUsuario: ${E.usuario}\nContraseña: ${pw}\n${location.origin+location.pathname}`)}
+ catch(e){uerr('No se pudo cambiar ('+(e.code||e)+').')}}
+function shareBox(txt){const d=document.createElement('div');d.className='share';
+ d.innerHTML=`<div class="card"><h3>Mándale sus datos</h3><textarea class="tin" rows="6" readonly>${esc(txt)}</textarea><div class="row"><a class="b main lnk" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">Mandar por WhatsApp</a><button class="b" data-x="copy">Copiar</button><button class="b" data-x="close">Cerrar</button></div></div>`;
+ d.onclick=e=>{const x=e.target.dataset.x;if(x=='copy'){navigator.clipboard?.writeText(txt).then(()=>e.target.textContent='¡Copiado!').catch(()=>{d.querySelector('textarea').select()})}if(x=='close'||e.target==d)d.remove()};document.body.appendChild(d)}
+async function tryOpen(pw){try{const b64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));const pack=await (await fetch('songs.enc')).json();
+ const k0=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+ const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(pack.s),iterations:250000,hash:'SHA-256'},k0,{name:'AES-GCM',length:256},false,['decrypt']);
+ await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(pack.i)},k,b64(pack.c));return true}catch(_){return false}}
+
+// ---------- Grabar / subir ----------
+const MAXA=240,MAXV=90,MAXMB=15;
+let REC=null;
+function pickMime(kind){const L=kind=='video'?['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp8,opus','video/webm']:['audio/mp4','audio/webm;codecs=opus','audio/webm'];
+ for(const m of L)try{if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return m}catch(_){}return''}
+async function startRec(kind){
+ const box=$('recbox');if(!navigator.mediaDevices||!window.MediaRecorder){S.msg='Este navegador no puede grabar. Usa “Subir archivo”.';draw();return}
+ let st;try{st=await navigator.mediaDevices.getUserMedia(kind=='video'?{audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},video:{facingMode:'environment',width:{ideal:640},height:{ideal:480}}}:{audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+ catch(e){S.msg='No me dieron permiso del '+(kind=='video'?'cámara/micrófono':'micrófono')+'. Revísalo en los ajustes del navegador.';draw();return}
+ const mime=pickMime(kind),opt={mimeType:mime||undefined,audioBitsPerSecond:kind=='video'?64000:96000};if(kind=='video')opt.videoBitsPerSecond=700000;
+ let mr;try{mr=new MediaRecorder(st,opt)}catch(_){mr=new MediaRecorder(st)}
+ const chunks=[],t0=Date.now(),max=kind=='video'?MAXV:MAXA;
+ REC={st,mr,kind};
+ box.innerHTML=`${kind=='video'?'<video id="rlive" playsinline muted autoplay class="media"></video>':''}<p class="recl"><span class="dot"></span> Grabando <b id="rt">0:00</b> / ${Math.floor(max/60)}:${String(max%60).padStart(2,'0')}</p><button class="b main" id="rstop">■ Terminar</button>`;
+ if(kind=='video'){$('rlive').srcObject=st}
+ const tick=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);if($('rt'))$('rt').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(s>=max)mr.state!='inactive'&&mr.stop()},250);
+ mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+ mr.onstop=()=>{clearInterval(tick);st.getTracks().forEach(t=>t.stop());REC=null;if(!S.edit||S.edit.k!='adorno')return;
+  const blob=new Blob(chunks,{type:mr.mimeType||mime||(kind=='video'?'video/mp4':'audio/mp4')});
+  Object.assign(S.edit.d,{blob,tipo:kind,dur:(Date.now()-t0)/1000});render()};
+ $('rstop').onclick=()=>mr.state!='inactive'&&mr.stop();
+ mr.start(1000);
+}
+function stopRec(){if(REC){try{REC.mr.onstop=null;REC.mr.state!='inactive'&&REC.mr.stop()}catch(_){}REC.st.getTracks().forEach(t=>t.stop());REC=null}}
+function onFile(f){if(!f)return;if(f.size>MAXMB*1048576){S.msg=`El archivo pesa ${(f.size/1048576).toFixed(0)} MB; el máximo es ${MAXMB} MB. Recórtalo o grábalo aquí mismo.`;draw();return}
+ readAd();const kind=/^video/.test(f.type)?'video':'audio';const url=URL.createObjectURL(f),el=document.createElement(kind);el.preload='metadata';el.src=url;
+ const E=S.edit.d;let ok=false;const done=d=>{if(ok)return;ok=true;URL.revokeObjectURL(url);if(!S.edit||S.edit.d!==E)return;Object.assign(E,{blob:f,tipo:kind,dur:isFinite(d)?d:null});render()};
+ el.onloadedmetadata=()=>done(el.duration);el.onerror=()=>done(null);setTimeout(()=>done(null),4000)}
+async function saveAdorno(){const E=S.edit.d;if(!E.blob)return;if(!E.titulo){E.titulo=E.seccion+' · '+INSTS[E.inst]}
+ const p=$('aprog'),btn=document.querySelector('[data-act=asave]');if(btn)btn.disabled=true;
+ const aid=FB.newId('adornos'),me=S.me;
+ try{p.textContent='Guardando…';
+  await FB.set('adornos/'+aid,{canto:E.canto,inst:E.inst,seccion:E.seccion,titulo:E.titulo,nota:E.nota||'',tipo:E.tipo,mime:E.blob.type||'',bytes:E.blob.size,dur:E.dur||null,partes:0,listo:false,autor:me.nombre,autorPid:me.pid||null,ts:FB.ts()},false);
+  const n=await FB.subirMedia(aid,E.blob,f=>p.textContent='Subiendo… '+Math.round(f*100)+'%');
+  await FB.update('adornos/'+aid,{partes:n,listo:true});
+  try{(await caches.open(CK)).put(ckey(aid),new Response(E.blob,{headers:{'content-type':E.blob.type}}))}catch(_){}
+  S.edit=null;S.vinst=E.inst;S.msg='Adorno guardado. Ya lo pueden practicar.';render()}
+ catch(e){p.textContent='';S.msg='No se pudo subir ('+(e.code||e)+'). Revisa tu internet e inténtalo otra vez.';if(btn)btn.disabled=false;FB.del('adornos/'+aid).catch(()=>{});draw()}}
+
+// ---------- Reproductor de práctica ----------
+const CK='alab-adornos-v1',ckey=id=>location.pathname.replace(/[^/]*$/,'')+'__adorno/'+id;
+const URLS={},PLAYERS={};
+async function getMedia(a,prog){if(URLS[a.id])return URLS[a.id];
+ let blob=null;try{const c=await caches.open(CK),r=await c.match(ckey(a.id));if(r)blob=await r.blob()}catch(_){}
+ if(!blob){blob=await FB.bajarMedia(a.id,a.partes,a.mime,prog);try{(await caches.open(CK)).put(ckey(a.id),new Response(blob,{headers:{'content-type':a.mime||blob.type}}))}catch(_){}}
+ return URLS[a.id]=URL.createObjectURL(blob)}
+async function loadPlayer(id){const a=S.adornos.find(x=>x.id==id);if(!a)return;const box=document.querySelector(`.pl[data-aid="${id}"]`);if(!box)return;
+ box.innerHTML='<p class="note">Descargando… <span class="pp">0%</span></p>';
+ let url;try{url=await getMedia(a,f=>{const s=box.querySelector('.pp');if(s)s.textContent=Math.round(f*100)+'%'})}catch(e){box.innerHTML='<p class="note">No se pudo descargar. Revisa tu internet.</p><button class="b" data-act="load" data-id="'+id+'">Reintentar</button>';return}
+ PLAYERS[id]=PLAYERS[id]||{rate:1,loop:true,A:null,B:null};mountPlayer(a,box,url)}
+function mountPlayer(a,box,url){const P=PLAYERS[a.id];
+ box.innerHTML=`<${a.tipo=='video'?'video':'audio'} class="media" src="${url}" controls playsinline preload="auto"></${a.tipo=='video'?'video':'audio'}>
+ <div class="row pc"><span class="seg2">${[0.5,0.75,1].map(r=>`<button class="b sm" data-r="${r}" aria-pressed="${P.rate==r}">${r==1?'Normal':r==0.75?'Lento':'Muy lento'}</button>`).join('')}</span>
+ <label class="chk"><input type="checkbox" data-loop${P.loop?' checked':''}> Repetir</label></div>
+ <div class="row pc"><button class="b sm" data-ab="A">Marcar inicio${P.A!=null?' ('+P.A.toFixed(1)+'s)':''}</button><button class="b sm" data-ab="B">Marcar fin${P.B!=null?' ('+P.B.toFixed(1)+'s)':''}</button>${P.A!=null||P.B!=null?'<button class="b sm" data-ab="X">Quitar marcas</button>':''}</div>`;
+ const m=box.querySelector('.media');m.playbackRate=P.rate;try{m.preservesPitch=true;m.webkitPreservesPitch=true}catch(_){}
+ m.loop=P.loop&&P.A==null&&P.B==null;let counted=false;
+ m.addEventListener('timeupdate',()=>{if(P.B!=null&&m.currentTime>=P.B){if(P.loop){m.currentTime=P.A||0}else m.pause()}else if(P.A!=null&&m.currentTime<P.A-0.3)m.currentTime=P.A});
+ m.addEventListener('ended',()=>{if(P.loop&&(P.A!=null||P.B!=null)){m.currentTime=P.A||0;m.play().catch(()=>{})}});
+ m.addEventListener('play',()=>{if(counted||!S.me.pid)return;counted=true;FB.set('avance/'+S.me.pid,{pid:S.me.pid,nombre:S.me.nombre,t:FB.ts(),esc:{[a.id]:{n:FB.inc(1),t:FB.ts()}}}).catch(()=>{})});
+ box.onclick=e=>{const r=e.target.closest('[data-r]'),ab=e.target.closest('[data-ab]');
+  if(r){P.rate=+r.dataset.r;m.playbackRate=P.rate;box.querySelectorAll('[data-r]').forEach(x=>x.setAttribute('aria-pressed',x==r))}
+  if(ab){const k=ab.dataset.ab;if(k=='X'){P.A=P.B=null}else P[k]=m.currentTime;if(P.A!=null&&P.B!=null&&P.B<=P.A)[P.A,P.B]=[P.B,P.A];const t=m.currentTime,pl=!m.paused;mountPlayer(a,box,url);const m2=box.querySelector('.media');m2.currentTime=k=='B'&&P.A!=null?P.A:t;if(pl)m2.play().catch(()=>{})}};
+ box.querySelector('[data-loop]').onchange=e=>{P.loop=e.target.checked;m.loop=P.loop&&P.A==null&&P.B==null}}
+
+// ---------- Después de dibujar ----------
+function afterRender(){
+ const q=$('rq');if(q){q.oninput=()=>{S.q=q.value;clearTimeout(q._t);q._t=setTimeout(()=>{render();const r=$('rq');if(r){r.focus();r.setSelectionRange(r.value.length,r.value.length)}},250)}}
+ const f=$('afile');if(f)f.onchange=()=>onFile(f.files[0]);
+ if(S.edit&&S.edit.k=='adorno'&&S.edit.d.blob&&$('recprev')){const E=S.edit.d,u=URL.createObjectURL(E.blob);$('recprev').innerHTML=`<${E.tipo} class="media" src="${u}" controls playsinline></${E.tipo}>`}
+ const el=$('elista');if(el)el.onchange=()=>{S.ens.lista=el.value||null;S.ens.canto=null;if(!el.value)S.ens.lista='__none';render()};
+ const fe=$('efe');if(fe)fe.onchange=()=>{S.ens.fecha=fe.value};
+ // reabrir reproductores que ya estaban cargados
+ for(const id in URLS){const box=document.querySelector(`.pl[data-aid="${id}"]`),a=S.adornos.find(x=>x.id==id);if(box&&a&&!box.querySelector('.media'))mountPlayer(a,box,URLS[id])}
+}
+document.addEventListener('click',async e=>{const b=e.target.closest('#team [data-act]');if(!b||b.tagName=='SELECT'||(b.tagName=='INPUT'&&b.type!='checkbox'))return;
+ if(b.tagName=='INPUT'&&b.dataset.act!='solo')return;
+ const f=act[b.dataset.act];if(!f)return;if(b.tagName=='BUTTON'||b.tagName=='A')e.preventDefault();
+ const r=await f(b);if(r!==false)render()});
+document.addEventListener('change',async e=>{const s=e.target.closest('#team select[data-act=conf]');if(!s)return;
+ const pid=s.dataset.p,sec=s.dataset.s,cid=S.ens.canto,v=s.value;
+ S.cf[pid]=S.cf[pid]||{c:{}};S.cf[pid].c=S.cf[pid].c||{};S.cf[pid].c[cid]=S.cf[pid].c[cid]||{};if(v==='')delete S.cf[pid].c[cid][sec];else S.cf[pid].c[cid][sec]=+v;
+ s.style.setProperty('--c',pctC(v===''?null:+v));
+ try{await FB.set('confirma/'+pid,{t:FB.ts(),por:S.me.nombre,c:{[cid]:{[sec]:v===''?FB.del_():+v}}})}catch(err){S.msg='No se guardó ('+(err.code||err)+').';render()}});
+
+// ---------- Arranque ----------
+function boot(){
+ window.TEAM_OK=true;
+ const sync=()=>{const m=window.ALAB&&ALAB.me();S.me=m&&(m.pid||m.google)?m:null;if(S.me&&window.FB)start();render()};
+ addEventListener('alab-me',sync);addEventListener('team-show',sync);
+ if(window.FB)FB.get('config/ajustes').then(a=>{S.solo=!!(a&&a.soloCuentas)}).catch(()=>{});
+ sync();
+ try{const v=JSON.parse(localStorage.getItem('alab_sheet')||'{}');if(v.view=='team'&&window.ALAB)ALAB.setView('team')}catch(_){}
+}
+const go=()=>{if(window.ALAB)boot();else addEventListener('alab-ready',boot,{once:true})};
+if(window.FB)go();else{let done=false;const g=()=>{if(!done){done=true;go()}};addEventListener('fb-ready',g,{once:true});setTimeout(g,8000)}

@@ -1,6 +1,6 @@
-const C='alabanza-v8',SHELL=['./','index.html','songs.enc','fb.js','firebase-config.js','manifest.webmanifest','icon-192.png','icon-512.png'];
+const C='alabanza-v9',SHELL=['./','index.html','songs.enc','fb.js','equipo.js','firebase-config.js','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(SHELL.map(u=>c.add(u).catch(()=>{})))));self.skipWaiting()});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!=C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!=C&&!x.startsWith('alab-adornos')).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 const put=(req,r)=>{if(r&&r.ok){const cp=r.clone();caches.open(C).then(c=>c.put(req,cp))}return r};
 self.addEventListener('fetch',e=>{
  const req=e.request;if(req.method!='GET')return;
