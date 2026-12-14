@@ -458,6 +458,7 @@ function boot(){
  window.TEAM_OK=true;
  const sync=()=>{const m=window.ALAB&&ALAB.me();S.me=m&&(m.pid||m.google)?m:null;if(S.me&&window.FB)start();render()};
  addEventListener('alab-me',sync);addEventListener('team-show',sync);
+ try{const pend=localStorage.getItem('alab_llave_pend');const m=window.ALAB&&ALAB.me();if(pend&&window.FB&&m&&m.rol=='admin')FB.set('config/llave',{pw:pend}).then(()=>localStorage.removeItem('alab_llave_pend')).catch(()=>{})}catch(_){}
  if(window.FB)FB.get('config/ajustes').then(a=>{S.solo=!!(a&&a.soloCuentas)}).catch(()=>{});
  sync();
  try{const v=JSON.parse(localStorage.getItem('alab_sheet')||'{}');if(v.view=='team'&&window.ALAB)ALAB.setView('team')}catch(_){}

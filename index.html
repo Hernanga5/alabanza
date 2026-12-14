@@ -467,6 +467,7 @@ try{const ro=new ResizeObserver(()=>document.documentElement.style.setProperty('
   const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(pack.s),iterations:250000,hash:'SHA-256'},k0,{name:'AES-GCM',length:256},false,['decrypt']);
   const out=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(pack.i)},k,b64(pack.c));return JSON.parse(new TextDecoder().decode(out))}
  const waitFB=()=>new Promise(r=>{if(window.FB)return r(window.FB);const t=setTimeout(()=>r(window.FB||null),12000);addEventListener('fb-ready',()=>{clearTimeout(t);r(window.FB)},{once:true})});
+ const tmo=(p,ms=12000)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r({code:'timeout'}),ms))]);
  const TI=['sax','tpt','tbn'];
  const setMe=(pf,fresh)=>{const i=(pf.insts||[]).find(x=>TI.includes(x));const m={nombre:pf.nombre||'Sin nombre',inst:i||'sax',pid:pf.pid,rol:pf.rol,insts:pf.insts||[],cargo:pf.cargo||[],usuario:pf.usuario||'',google:!!pf.google};if(fresh&&i)m.fresh=1;try{localStorage.setItem('alab_me',JSON.stringify(m))}catch(_){}return m};
  window.__alabSetMe=setMe;
@@ -482,27 +483,27 @@ try{const ro=new ResizeObserver(()=>document.documentElement.style.setProperty('
    if(saved){try{ok(await open(saved));return}catch(_){try{localStorage.removeItem('alab_pw')}catch(_){}}}
    // Sesión de cuenta guardada (sin "recordar" la llave): entra directo
    const FB=await waitFB();if(!FB)return;await FB.ready.catch(()=>{});const u=FB.user();
-   if(u&&!u.anon){try{const pf=await FB.perfil();if(pf){const k=await FB.llave();if(k){const d=await open(k);setMe(pf,false);ok(d)}}}catch(_){}}
+   if(u&&!u.anon){try{const pf=await tmo(FB.perfil());if(pf){const k=await tmo(FB.llave());if(k){const d=await open(k);setMe(pf,false);ok(d)}}}catch(_){}}
   })();
   const err=t=>g('gerr').innerHTML=t;
   g('gadm').onclick=async e=>{e.preventDefault();err('Abriendo Google…');const FB=await waitFB();if(!FB){err('Sin conexión con Firebase.');return}
-   try{await FB.google();const pf=await FB.perfil();if(!pf){err('Esa cuenta de Google no es la del administrador.');await FB.logout();return}
-    adminG=true;let k=null;try{k=await FB.llave()}catch(_){}
+   try{await FB.google();const pf=await tmo(FB.perfil());if(!pf){err('Esa cuenta de Google no es la del administrador.');await FB.logout();return}
+    adminG=true;let k=null;try{k=await tmo(FB.llave(),8000)}catch(_){}
     if(k){const d=await open(k);setMe(pf,false);try{if(g('grem').checked)localStorage.setItem('alab_pw',k)}catch(_){}ok(d);return}
     mode(true);g('gname').value=pf.nombre||'Gabriel';err('Escribe la contraseña del ministerio. Quedará guardada para que las cuentas del equipo abran los cantos.')}
    catch(x){const c=String(x&&x.code||x);err(/WhatsApp|FBAN|FBAV|Instagram/.test(navigator.userAgent)||/disallowed|web-storage|popup-blocked/.test(c)?'Abre la página en Safari o Chrome para entrar con Google.':/popup-closed|cancel/.test(c)?'Se cerró la ventana de Google.':'No se pudo entrar con Google ('+c+').')}};
   g('gform').onsubmit=async e=>{e.preventDefault();const pw=g('gpw').value,rem=g('grem').checked;
    if(guest){const nm=g('gname').value.trim().replace(/\s+/g,' ');if(nm.length<2){err('Escribe tu nombre.');return}err('Abriendo…');
     let d;try{d=await open(pw)}catch(_){err('Contraseña incorrecta.');return}
-    if(adminG&&window.FB){try{await FB.set('config/llave',{pw})}catch(_){};const pf=await FB.perfil().catch(()=>null);if(pf){setMe(pf,false);try{if(rem)localStorage.setItem('alab_pw',pw)}catch(_){}ok(d);return}}
+    if(adminG&&window.FB){err('Guardando…');let saved=true;try{await tmo(FB.set('config/llave',{pw}))}catch(x){saved=false;console.warn('llave',x)};const pf=await tmo(FB.perfil()).catch(()=>null);if(pf){setMe(pf,false);try{if(rem)localStorage.setItem('alab_pw',pw);if(!saved)localStorage.setItem('alab_llave_pend',pw)}catch(_){}ok(d);return}}
     try{localStorage.setItem('alab_me',JSON.stringify({nombre:nm,inst:g('ginst').value,fresh:1}));if(rem)localStorage.setItem('alab_pw',pw)}catch(_){}ok(d);return}
    const us=g('guser').value.trim();if(!us){err('Escribe tu usuario.');return}if(!pw){err('Escribe tu contraseña.');return}err('Entrando…');
    const FB=await waitFB();if(!FB){err('No hay conexión. Revisa tu internet.');return}
-   try{await FB.login(us,pw,rem)}catch(x){const c=String(x&&x.code||x);
-    err(/invalid-credential|wrong-password|user-not-found|invalid-email|sin-usuario/.test(c)?'Usuario o contraseña incorrectos.':/operation-not-allowed/.test(c)?'Falta habilitar “Correo/contraseña” en Firebase (Authentication → Método de acceso).':/too-many/.test(c)?'Demasiados intentos. Espera unos minutos.':/network/.test(c)?'Sin internet. Revisa tu conexión.':'No se pudo entrar ('+c+').');return}
-   let pf=null;try{pf=await FB.perfil()}catch(_){}
+   try{await tmo(FB.login(us,pw,rem),20000)}catch(x){const c=String(x&&x.code||x);
+    err(/invalid-credential|wrong-password|user-not-found|invalid-email|sin-usuario/.test(c)?'Usuario o contraseña incorrectos.':/operation-not-allowed/.test(c)?'Falta habilitar “Correo/contraseña” en Firebase (Authentication → Método de acceso).':/too-many/.test(c)?'Demasiados intentos. Espera unos minutos.':/timeout/.test(c)?'Tardó demasiado. Revisa tu internet e intenta otra vez.':/network/.test(c)?'Sin internet. Revisa tu conexión.':'No se pudo entrar ('+c+').');return}
+   let pf=null;try{pf=await tmo(FB.perfil())}catch(_){}
    if(!pf){err('Tu cuenta no está activa. Habla con Gabriel.');await FB.logout();return}
-   let k=null;try{k=await FB.llave()}catch(_){}
+   let k=null;try{k=await tmo(FB.llave())}catch(_){}
    if(!k){err('Falta que el administrador guarde la contraseña del ministerio (Equipo → Personas).');return}
    let d;try{d=await open(k)}catch(_){err('La contraseña del ministerio guardada ya no abre los cantos. Avísale a Gabriel.');return}
    setMe(pf,true);try{if(rem)localStorage.setItem('alab_pw',k);else localStorage.removeItem('alab_pw')}catch(_){}ok(d)};
