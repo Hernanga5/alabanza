@@ -1,5 +1,5 @@
-const C='alabanza-v11',SHELL=['./','index.html','songs.enc','fb.js','equipo.js','firebase-config.js','manifest.webmanifest','icon-192.png','icon-512.png'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(SHELL.map(u=>c.add(u).catch(()=>{})))));self.skipWaiting()});
+const C='alabanza-v12',SHELL=['./','index.html','songs.enc','fb11.js','equipo11.js','firebase-config.js','manifest.webmanifest','icon-192.png','icon-512.png'];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(SHELL.map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>{})))));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!=C&&!x.startsWith('alab-adornos')).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 const put=(req,r)=>{if(r&&r.ok){const cp=r.clone();caches.open(C).then(c=>c.put(req,cp))}return r};
 self.addEventListener('fetch',e=>{
