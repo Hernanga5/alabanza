@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="firebase-config.js"></script>
-<script type="module" src="fb14.js"></script>
+<script type="module" src="fb15.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#e3a521">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -190,6 +190,9 @@ table.mtx{border-collapse:separate;border-spacing:0;min-width:100%;font-size:14p
 .stickyb{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));background:var(--card);padding:8px 0;margin-top:12px;z-index:5}
 .lv.cal{grid-template-columns:repeat(6,minmax(0,1fr))}.lv.cal .lvb{font-size:18px}
 .evf{border-top:2px solid var(--line);padding-top:8px}
+.mtx th.ih{vertical-align:top;padding:4px 2px}.ihb{display:flex;flex-direction:column;align-items:center;gap:1px;width:76px;min-height:74px;border:2px dashed transparent;border-radius:10px;background:none;color:var(--ink);font:inherit;font-size:20px;cursor:pointer;padding:3px 2px;position:relative}
+button.ihb{border-color:var(--line)}button.ihb:hover{border-color:var(--ink)}.ihb b{font-size:11px;line-height:1.15}.ihb small{font-size:10px;font-weight:600;color:var(--mute);line-height:1.15;margin-top:1px}.ihb i{position:absolute;top:-2px;right:0;font-size:10px;font-style:normal}
+.ihb.add{color:var(--red);font-weight:800}.chip.ico{font-size:22px;min-width:48px;justify-content:center;padding:0 8px}
 </style>
 </head>
 <body>
@@ -751,7 +754,7 @@ addEventListener('pagehide',()=>{if(G.code&&fbOk())FB.leave(G.code)});
 
 }
 </script>
-<script type="module" src="equipo14.js"></script>
+<script type="module" src="equipo15.js"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})</script>
 </body>
 </html>

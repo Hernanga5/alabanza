@@ -1,7 +1,8 @@
 // ===== Equipo: repertorio, adornos grabados, avance, errores, listas y tablero =====
 // Usa window.FB (fb.js) y window.ALAB (index.html).
-const INSTS={tec:'Teclado',gui:'Guitarra',baj:'Bajo',bat:'Batería',voz:'Voz',tpt:'Trompeta',sax:'Sax alto',tbn:'Trombón'};
-const ICO={tec:'🎹',gui:'🎸',baj:'🎸',bat:'🥁',voz:'🎤',tpt:'🎺',sax:'🎷',tbn:'🎺'};
+const INSTS={gui:'Guitarra',bat:'Batería',sax:'Sax alto',tpt:'Trompeta',voz:'Voz',baj:'Bajo',tec:'Teclado',tbn:'Trombón'};
+const INSTS_OLD={tec:'Teclado',gui:'Guitarra',baj:'Bajo',bat:'Batería',voz:'Voz',tpt:'Trompeta',sax:'Sax alto',tbn:'Trombón'};
+const ICO={tec:'🎹',gui:'🎸',baj:'🪕',bat:'🥁',voz:'🎤',tpt:'🎺',sax:'🎷',tbn:'🎺'};
 const NIV=[0,25,50,75,100],NIVL=['No la sé','Apenas','La mitad','Casi','Segura'];
 const TIPOS=['Entrada','Tiempo','Notas / tono','Adorno','Transición','Volumen','Final','Letra / guía','Otro'];
 const SECS0=['Intro','Estrofa','Coro','Puente','Final'];
@@ -62,7 +63,7 @@ function start(){
 let drawT=null;
 // No volver a dibujar mientras escribes o tienes un formulario abierto (si no, se borra lo que escribes).
 const typing=()=>{const a=document.activeElement;return !!(a&&a.closest&&a.closest('#team')&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))};
-function draw(){clearTimeout(drawT);drawT=setTimeout(()=>{if(S.edit||typing()){S.dirty=true;return}S.dirty=false;render()},40)}
+function draw(){clearTimeout(drawT);drawT=setTimeout(()=>{if(S.edit||S.ie||typing()){S.dirty=true;return}S.dirty=false;render()},40)}
 document.addEventListener('focusout',e=>{if(e.target.closest&&e.target.closest('#team'))setTimeout(()=>{if(S.dirty&&!S.edit&&!typing()){S.dirty=false;render()}},300)});
 
 // ---------- Pantallas ----------
@@ -82,7 +83,7 @@ function render(){
 // Menú de abajo (lo pinta index.html; aquí solo se marca y se esconden opciones según el rol)
 function navSync(){const n=document.getElementById('bnav');if(!n)return;n.dataset.staff=isStaff()?'1':'';n.dataset.admin=isAdmin()?'1':'';
  const v=window.ALAB&&ALAB.view&&ALAB.view();n.querySelectorAll('[data-nav]').forEach(b=>b.setAttribute('aria-current',v=='team'?String(b.dataset.nav==S.tab):String(b.dataset.nav=='metales'&&v!='team')))}
-window.TEAM={go(t){S.tab=t;S.edit=null;S.canto=null;S.evf=null;S.bol=null;S.pf=null;stopRec();render();scrollTo(0,0)},sync:()=>navSync()};
+window.TEAM={go(t){S.ie=null;S.tab=t;S.edit=null;S.canto=null;S.evf=null;S.bol=null;S.pf=null;stopRec();render();scrollTo(0,0)},sync:()=>navSync()};
 
 // Tabla de cantos con su %
 function songTable(cs,ppl,num){const me=S.me;
@@ -177,18 +178,31 @@ function vListaEdit(){const E=S.edit.d;
 const norm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 /]/g,'').replace(/\s+/g,' ').trim();
 const parts=t=>{const n=norm(t);return[n,...n.split('/').map(x=>x.trim()).filter(Boolean)]};
 const sameSong=(a,b)=>{const A=parts(a),B=parts(b);return A.some(x=>B.includes(x))};
-const DEFCOLS=['gui','bat','sax','tpt','voz','baj','tec','tbn'];
-const cols=()=>DEFCOLS;
+// Instrumentos editables (config/instrumentos): nombre, ícono y orden de columnas
+const ICONOS=['🎹','🎸','🪕','🥁','🪘','🎤','🎺','🎷','🎻','🪗','🪈','🎼','🎛️','🔔','🪇','🎵'];
+function applyInst(list){if(!list||!list.length)return;for(const k of Object.keys(INSTS))delete INSTS[k];list.forEach(x=>{INSTS[x.id]=x.nombre;ICO[x.id]=x.ico||'🎵'})}
+const instList=()=>Object.keys(INSTS).map(id=>({id,nombre:INSTS[id],ico:ICO[id]||'🎵'}));
+const cols=()=>Object.keys(INSTS);
+const quien=i=>active().filter(u=>(u.insts||[]).includes(i)).map(u=>u.nombre.split(' ')[0]);
 // Para el %: solo los instrumentos que sí tiene el equipo (o que ya se marcaron en algún canto)
-function usedCols(){const used=new Set();active().forEach(u=>(u.insts||[]).forEach(i=>used.add(i)));S.cantos.forEach(c=>c.inst&&Object.keys(c.inst).forEach(i=>used.add(i)));return used.size?DEFCOLS.filter(i=>used.has(i)):DEFCOLS}
+function usedCols(){const used=new Set();active().forEach(u=>(u.insts||[]).forEach(i=>used.add(i)));S.cantos.forEach(c=>c.inst&&Object.keys(c.inst).forEach(i=>used.add(i)));return used.size?cols().filter(i=>used.has(i)):cols()}
 function mk(c,i){if(c.inst&&typeof c.inst[i]=='number')return{v:c.inst[i],m:1};const us=active().filter(u=>(u.insts||[]).includes(i));const vs=us.map(u=>effPct(u.id,c.id)).filter(v=>v!=null);return vs.length?{v:avg(vs),m:0}:{v:null,m:0}}
 function songPct(c,cs){const v=cs.map(i=>mk(c,i).v);return v.every(x=>x==null)?null:avg(v.map(x=>x??0))}
 const tonoBase=t=>{const m=/^([A-G][b#]?m?)/.exec(t||'');return m?m[1]:''};
 const sym=x=>x.v==null?'·':x.v>=100?'✓':x.v==50&&x.m?'½':x.v==0&&x.m?'✗':x.v;
+function vInstEdit(){const E=S.ie,isNew=!E.id;
+ return`<div class="card"><h2>${isNew?'Nuevo instrumento':'Editar instrumento'}</h2>
+ <label class="lab">Nombre<input class="tin" id="ien" value="${esc(E.nombre)}" placeholder="Ej. Guitarra eléctrica, Coros, Percusión"></label>
+ <div class="lab">Ícono</div><div class="chips">${ICONOS.map(x=>`<button class="chip ico${E.ico==x?' on':''}" data-act="iico" data-v="${x}">${x}</button>`).join('')}</div>
+ <div class="lab">¿Quién lo toca? <small class="note">(toca los nombres)</small></div><div class="chips">${active().sort((a,b)=>a.nombre.localeCompare(b.nombre,'es')).map(u=>`<button class="chip${E.who.includes(u.id)?' on':''}" data-act="iwho" data-v="${u.id}">${esc(u.nombre)}</button>`).join('')||'<span class="note">Primero da de alta a las personas en Personas.</span>'}</div>
+ ${isNew?'':`<div class="row" style="margin:6px 0"><button class="b sm" data-act="imv" data-v="-1">← Mover a la izquierda</button><button class="b sm" data-act="imv" data-v="1">Mover a la derecha →</button></div>`}
+ <div class="row" style="margin-top:12px"><button class="b main" data-act="isave">Guardar</button><button class="b" data-act="ix">Cancelar</button>${isNew||['sax','tpt','tbn'].includes(E.id)?'':'<button class="b" data-act="idel">Quitar columna</button>'}</div></div>`}
+async function saveInst(list){await FB.set('config/instrumentos',{lista:list},false);applyInst(list)}
 function vRep(){
  if(S.edit&&S.edit.k=='canto')return vCantoEdit();
  if(S.edit&&S.edit.k=='adorno')return vAdornoNew();
  if(S.canto&&cById(S.canto))return vCanto(cById(S.canto));
+ if(S.ie)return vInstEdit();
  const me=S.me,l=nextList(),inL=new Set(l?l.cantos||[]:[]),C=cols(),U=usedCols(),edit=isLider();
  S.rt=S.rt||'all';S.ro=S.ro||'lista';S.sel=S.sel||[];
  let cs=S.cantos.slice();
@@ -212,14 +226,14 @@ function vRep(){
  if(!S.cantos.length)return h+'<div class="empty">Todavía no hay cantos.</div>';
  h+=`<p class="note" style="margin:0 0 6px">${edit?'Toca un cuadro para marcar: <b style="color:#2e7d32">✓</b> se la sabe · <b style="color:#b7791f">½</b> a medias · <b style="color:#c2311f">✗</b> no · vacío. ':''}Los números salen del avance que marcan los músicos.</p>`;
  let lastG='';
- h+=`<div class="mtx-wrap"><table class="mtx"><thead><tr>${S.selMode?'<th></th>':''}<th class="ct">Canto</th><th class="pc">%</th>${C.map(i=>`<th title="${INSTS[i]}">${ICO[i]}<small>${INSTS[i].split(' ')[0]}</small></th>`).join('')}</tr></thead><tbody>`;
+ h+=`<div class="mtx-wrap"><table class="mtx"><thead><tr>${S.selMode?'<th></th>':''}<th class="ct">Canto</th><th class="pc">%</th>${C.map(i=>{const q=quien(i);return`<th class="ih">${isAdmin()?`<button class="ihb" data-act="iedit" data-i="${i}" aria-label="Editar ${esc(INSTS[i])}">`:'<span class="ihb">'}${ICO[i]}<b>${esc(INSTS[i])}</b><small>${q.length?q.map(esc).join(', '):'nadie'}</small>${isAdmin()?'<i>✏️</i></button>':'</span>'}</th>`}).join('')}${isAdmin()?'<th class="ih"><button class="ihb add" data-act="inew">＋<b>Instrumento</b></button></th>':''}</tr></thead><tbody>`;
  for(const c of cs){
-  if(S.ro=='lista'){const g=(c.tipo=='adoracion'?'Adoraciones':'Alabanzas'+(c.grupo?' · '+c.grupo:''));if(g!=lastG){lastG=g;h+=`<tr class="grp"><td colspan="${C.length+2+(S.selMode?1:0)}">${esc(g)}</td></tr>`}}
+  if(S.ro=='lista'){const g=(c.tipo=='adoracion'?'Adoraciones':'Alabanzas'+(c.grupo?' · '+c.grupo:''));if(g!=lastG){lastG=g;h+=`<tr class="grp"><td colspan="${C.length+2+(S.selMode?1:0)+(isAdmin()?1:0)}">${esc(g)}</td></tr>`}}
   const v=pc.get(c.id),si=S.sel.indexOf(c.id);
   h+=`<tr${inL.has(c.id)?' class="inl"':''}>${S.selMode?`<td><button class="selb${si>=0?' on':''}" data-act="sel" data-id="${c.id}" aria-label="Escoger ${esc(c.titulo)}">${si>=0?si+1:''}</button></td>`:''}
   <td class="ct"><button class="cname" data-act="canto" data-id="${c.id}">${c.num?`<span class="cn">${c.num}</span>`:''}<b>${esc(c.titulo)}</b><small>${[c.tono,c.autor].filter(Boolean).map(esc).join(' · ')}</small></button></td>
   <td class="pc"><span class="mp" style="--c:${pctC(v)}">${v==null?'—':v+'%'}</span></td>
-  ${C.map(i=>{const x=mk(c,i),col=x.v==null?'':pctC(x.v);return`<td><button class="mc${x.m?' m':''}" ${edit?`data-act="mk" data-id="${c.id}" data-i="${i}"`:'disabled'} style="${col?`--c:${col}`:''}" aria-label="${esc(INSTS[i]+': '+(x.v==null?'sin marcar':x.v+'%'))}">${sym(x)}</button></td>`}).join('')}</tr>`}
+  ${C.map(i=>{const x=mk(c,i),col=x.v==null?'':pctC(x.v);return`<td><button class="mc${x.m?' m':''}" ${edit?`data-act="mk" data-id="${c.id}" data-i="${i}"`:'disabled'} style="${col?`--c:${col}`:''}" aria-label="${esc(INSTS[i]+': '+(x.v==null?'sin marcar':x.v+'%'))}">${sym(x)}</button></td>`}).join('')}${isAdmin()?'<td></td>':''}</tr>`}
  h+='</tbody></table></div>';
  if(S.selMode&&S.sel.length)h+=`<div class="selbar"><span><b>${S.sel.length}</b> canto${S.sel.length>1?'s':''} escogido${S.sel.length>1?'s':''}</span><button class="b sm" data-act="selclr">Limpiar</button><button class="b main" data-act="sellist">Crear lista →</button></div>`;
  return h}
@@ -432,6 +446,19 @@ function vUserEdit(){const E=S.edit.d,isNew=!E.id;
 
 // ---------- Acciones ----------
 const act={
+ iedit:b=>{const i=b.dataset.i;S.ie={id:i,nombre:INSTS[i],ico:ICO[i]||'🎵',who:active().filter(u=>(u.insts||[]).includes(i)).map(u=>u.id)};scrollTo(0,0)},
+ inew:()=>{S.ie={id:null,nombre:'',ico:'🎵',who:[]};scrollTo(0,0)},
+ iico:b=>{S.ie.nombre=$('ien').value;S.ie.ico=b.dataset.v},
+ iwho:b=>{S.ie.nombre=$('ien').value;const w=S.ie.who,k=w.indexOf(b.dataset.v);if(k>=0)w.splice(k,1);else w.push(b.dataset.v)},
+ ix:()=>{S.ie=null},
+ imv:async b=>{const L=instList(),k=L.findIndex(x=>x.id==S.ie.id),t=k+ +b.dataset.v;if(t<0||t>=L.length)return false;[L[k],L[t]]=[L[t],L[k]];try{await saveInst(L);S.msg='Columna movida.'}catch(e){S.msg='No se pudo mover ('+(e.code||e)+').'}},
+ isave:async()=>{const E=S.ie;E.nombre=$('ien').value.trim();if(E.nombre.length<2){S.msg='Escribe el nombre del instrumento.';return}
+  const L=instList();let id=E.id;if(!id){id='i'+Date.now().toString(36);L.push({id,nombre:E.nombre,ico:E.ico})}else{const x=L.find(x=>x.id==id);x.nombre=E.nombre;x.ico=E.ico}
+  try{await saveInst(L);
+   for(const u of S.users){const has=(u.insts||[]).includes(id),want=E.who.includes(u.id);if(has==want)continue;const ins=want?[...(u.insts||[]),id]:(u.insts||[]).filter(x=>x!=id);await FB.set('usuarios/'+u.id,{insts:ins});u.insts=ins}
+   S.ie=null;S.msg='Instrumento guardado.'}catch(e){S.msg='No se pudo guardar ('+(e.code||e)+').'}},
+ idel:async()=>{const E=S.ie;if(!confirm('¿Quitar la columna "'+INSTS[E.id]+'"? Las marcas de esa columna se dejan de ver.'))return false;
+  try{await saveInst(instList().filter(x=>x.id!=E.id));S.ie=null;S.msg='Columna quitada.'}catch(e){S.msg='No se pudo quitar ('+(e.code||e)+').'}},
  av2:b=>{S.av2=b.dataset.v;S.bol=null},bol:b=>{S.bol=b.dataset.id;scrollTo(0,0)},bolx:()=>{S.bol=null},
  evself:()=>{S.evf={pid:S.me.pid,canto:S.canto,auto:true,c:{}};setTimeout(()=>$('evcard')?.scrollIntoView({behavior:'smooth'}),50)},
  evnew:b=>{S.evf={pid:b.dataset.p,canto:S.canto,auto:false,c:{}};setTimeout(()=>$('evcard')?.scrollIntoView({behavior:'smooth'}),50)},
@@ -445,7 +472,7 @@ const act={
   try{await FB.update('usuarios/'+S.me.pid,{nombre:P.nombre,insts:P.insts});const m=window.ALAB.me();m.nombre=P.nombre;m.insts=P.insts;try{localStorage.setItem('alab_me',JSON.stringify(m))}catch(_){}S.me=m;const w=document.getElementById('whoName');if(w)w.textContent='👤 '+P.nombre;S.msg='Perfil guardado.';S.pf=null}
   catch(e){S.msg='No se guardó ('+(e.code||e)+'). ¿Ya publicaste las reglas nuevas?'}},
  ltodos:async b=>{try{await FB.set('config/ajustes',{listasTodos:b.checked});S.listasTodos=b.checked;S.msg=b.checked?'Ahora todo el equipo puede armar listas.':'Solo tú y los líderes arman listas.'}catch(e){S.msg='No se pudo cambiar.'}},
- tab:b=>{S.tab=b.dataset.v;S.edit=null;S.canto=null;stopRec();scrollTo(0,0)},
+ tab:b=>{S.ie=null;S.tab=b.dataset.v;S.edit=null;S.canto=null;stopRec();scrollTo(0,0)},
  msgx:()=>{S.msg=''},
  back:()=>{S.canto=null;S.edit=null},
  cancel:()=>{S.edit=null;stopRec()},
@@ -668,7 +695,8 @@ function boot(){
  const sync=()=>{const m=window.ALAB&&ALAB.me();S.me=m&&(m.pid||m.google)?m:null;if(S.me&&window.FB)start();render()};
  addEventListener('alab-me',sync);addEventListener('team-show',sync);
  try{const pend=localStorage.getItem('alab_llave_pend');const m=window.ALAB&&ALAB.me();if(pend&&window.FB&&m&&m.rol=='admin')FB.set('config/llave',{pw:pend}).then(()=>localStorage.removeItem('alab_llave_pend')).catch(()=>{})}catch(_){}
- if(window.FB)FB.get('config/ajustes').then(a=>{S.solo=!!(a&&a.soloCuentas);S.listasTodos=!!(a&&a.listasTodos);draw()}).catch(()=>{});
+ if(window.FB)FB.get('config/instrumentos').then(x=>{if(x&&x.lista)applyInst(x.lista);draw()}).catch(()=>{});
+ FB.get('config/ajustes').then(a=>{S.solo=!!(a&&a.soloCuentas);S.listasTodos=!!(a&&a.listasTodos);draw()}).catch(()=>{});
  sync();
  try{const v=JSON.parse(localStorage.getItem('alab_sheet')||'{}');let first=!localStorage.getItem('alab_nav1');if((v.view=='team'||(first&&S.me))&&window.ALAB){ALAB.setView('team');if(S.me)localStorage.setItem('alab_nav1','1')}}catch(_){}
 }
