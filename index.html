@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="firebase-config.js"></script>
-<script type="module" src="fb16.js"></script>
+<script type="module" src="fb17.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#e3a521">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -193,6 +193,15 @@ table.mtx{border-collapse:separate;border-spacing:0;min-width:100%;font-size:14p
 .mtx th.ih{vertical-align:top;padding:4px 2px}.ihb{display:flex;flex-direction:column;align-items:center;gap:1px;width:76px;min-height:74px;border:2px dashed transparent;border-radius:10px;background:none;color:var(--ink);font:inherit;font-size:20px;cursor:pointer;padding:3px 2px;position:relative}
 button.ihb{border-color:var(--line)}button.ihb:hover{border-color:var(--ink)}.ihb b{font-size:11px;line-height:1.15}.ihb small{font-size:10px;font-weight:600;color:var(--mute);line-height:1.15;margin-top:1px}.ihb i{position:absolute;top:-2px;right:0;font-size:10px;font-style:normal}
 .ihb.add{color:var(--red);font-weight:800}.chip.ico{font-size:22px;min-width:48px;justify-content:center;padding:0 8px}
+.hdr{display:flex;align-items:center;gap:10px}.hdr h1{margin:0!important;font-size:22px!important;flex:0 0 auto}.hdr #whoName{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;font-size:15px}.hdr #menuBtn{font-size:20px;min-width:46px}
+.who[hidden]{display:none!important}.top{padding-top:10px!important;padding-bottom:10px!important}.who{margin:10px 0 0!important}
+.rbar{display:flex;gap:6px;margin-bottom:6px}.rbar #rq{flex:1;margin:0;min-height:44px}.rbar #ro{flex:0 0 auto;width:auto;margin:0;min-height:44px;padding:0 8px;font-size:14px}
+.hscroll{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;margin:0 -4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.hscroll::-webkit-scrollbar{display:none}.hscroll .chip{flex:0 0 auto;min-height:38px;padding:0 12px;font-size:14px;white-space:nowrap}
+.hscroll.tools .chip{border-style:dashed}.tip{margin:0 0 6px;font-size:13px}
+@media(max-width:600px){#teamv.band{padding-top:10px;padding-left:10px;padding-right:10px}
+.mtx .ct{width:118px!important;min-width:118px!important;max-width:118px!important}.mtx .pc{left:118px!important;min-width:52px!important}.cname b{font-size:13px}.cname{padding:4px}
+.ihb{width:58px!important;min-height:64px}.mc{width:36px;height:36px}.mp{min-width:42px;font-size:13px;padding:5px 2px}
+.mtx-wrap{max-height:calc(100dvh - 120px)}.card{padding:12px}}
 </style>
 </head>
 <body>
@@ -223,8 +232,8 @@ button.ihb{border-color:var(--line)}button.ihb:hover{border-color:var(--ink)}.ih
 </div>
 <section class="band top">
  <div class="wrap">
-  <h1>Alabanza</h1>
-  <div class="who"><span id="whoName"></span><button class="b wb" id="persBtn" hidden>Personas</button><button class="b wb" id="modeBtn" aria-pressed="false">Solo</button><button class="b wb" id="accBtn" hidden>Quién entró</button><button class="b wb" id="outBtn">Salir</button></div>
+  <div class="hdr"><h1>Alabanza</h1><span id="whoName"></span><button class="b wb" id="menuBtn" aria-expanded="false" aria-label="Menú">☰</button></div>
+  <div class="who" id="whoMenu" hidden><button class="b wb" id="perfBtn">👤 Mi perfil</button><button class="b wb" id="persBtn" hidden>👥 Personas</button><button class="b wb" id="modeBtn" aria-pressed="false">Solo</button><button class="b wb" id="accBtn" hidden>Quién entró</button><button class="b wb" id="outBtn">Salir</button></div>
   <div id="grpp" class="gpanel" hidden><div id="grpBody"></div></div>
   <div id="accp" class="gpanel" hidden><div id="accBody"></div></div>
   <div id="instwrap">
@@ -657,8 +666,11 @@ let lastMet='prac';
 function setView(v){if(v=='team'&&!window.TEAM_OK)v='prac';if(v!='team')lastMet=v;view=v;saveL();document.querySelectorAll('.pv').forEach(e=>e.hidden=v!='prac');$('sheetv').hidden=v!='sheet';$('teamv').hidden=v!='team';$('instwrap').hidden=v=='team';document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==v));if(v!='prac')stop();if(v=='sheet')renderSheets();if(v=='team')dispatchEvent(new Event('team-show'));if(window.TEAM)TEAM.sync();else navMark()}
 function navMark(){document.querySelectorAll('#bnav [data-nav]').forEach(b=>b.setAttribute('aria-current',String(view!='team'&&b.dataset.nav=='metales')))}
 $('bnav').onclick=e=>{const b=e.target.closest('[data-nav]');if(!b)return;const t=b.dataset.nav;if(t=='metales'){setView(lastMet);scrollTo(0,0);return}if(!window.TEAM_OK){alert('El equipo necesita internet. Revisa tu conexión.');return}setView('team');TEAM.go(t)};
+$('menuBtn').onclick=()=>{const m=$('whoMenu');m.hidden=!m.hidden;$('menuBtn').setAttribute('aria-expanded',String(!m.hidden))};
+$('perfBtn').onclick=()=>{$('whoMenu').hidden=true;if(window.TEAM_OK&&(ME.pid||ME.google)){setView('team');TEAM.go('perfil')}};
+document.addEventListener('click',e=>{const m=$('whoMenu');if(!m.hidden&&!e.target.closest('#whoMenu,#menuBtn,#grpp,#accp'))m.hidden=true});
 $('whoName').onclick=()=>{if(window.TEAM_OK&&(ME.pid||ME.google)){setView('team');TEAM.go('perfil')}};
-$('persBtn').onclick=()=>{if(window.TEAM_OK){setView('team');TEAM.go('adm')}};
+$('persBtn').onclick=()=>{$('whoMenu').hidden=true;if(window.TEAM_OK){setView('team');TEAM.go('adm')}};
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
 document.querySelectorAll('[data-nm]').forEach(b=>b.onclick=()=>{nameMode=b.dataset.nm;saveL();renderSheets()});
 document.querySelectorAll('[data-sm]').forEach(b=>b.onclick=()=>{sheetMode=b.dataset.sm;saveL();renderSheets()});
@@ -686,7 +698,7 @@ function whoBar(){
  $('whoName').textContent=ME.nombre?'👤 '+ME.nombre+(ME.pid||ME.google?'':' (invitado)'):'';
  $('modeBtn').textContent=G.code?'En grupo · '+G.code:'Solo';
  $('modeBtn').setAttribute('aria-pressed',!!G.code);
- $('accBtn').hidden=!(fbOk()&&(ME.rol=='admin'||ADMINS.includes(ME.nombre.toLowerCase().trim())));$('persBtn').hidden=ME.rol!='admin';
+ $('accBtn').hidden=!(fbOk()&&(ME.rol=='admin'||ADMINS.includes(ME.nombre.toLowerCase().trim())));$('persBtn').hidden=ME.rol!='admin';$('perfBtn').hidden=!(ME.pid||ME.google);
 }
 function grpPanel(){
  const on=!!G.code,box=$('grpBody');
@@ -754,7 +766,7 @@ addEventListener('pagehide',()=>{if(G.code&&fbOk())FB.leave(G.code)});
 
 }
 </script>
-<script type="module" src="equipo16.js"></script>
+<script type="module" src="equipo17.js"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})</script>
 </body>
 </html>
