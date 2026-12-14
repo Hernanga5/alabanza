@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="firebase-config.js"></script>
-<script type="module" src="fb15.js"></script>
+<script type="module" src="fb16.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#e3a521">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -128,7 +128,7 @@ table.acc{width:100%;border-collapse:collapse;font-size:14px}.acc th,.acc td{tex
 .tin{width:100%;font:600 16px Archivo,sans-serif;min-height:46px;border-radius:12px;border:2px solid var(--line);padding:8px 12px;background:var(--card);color:var(--ink);margin-top:4px}
 textarea.tin{min-height:70px}
 .srow{border-top:1px solid var(--line);padding:10px 0}.sn{display:block;margin-bottom:6px}
-.lv{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.lv{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
 .lvb{min-height:52px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:800 15px Archivo,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;padding:2px}
 .lvb small{font-size:11px;font-weight:600;color:var(--mute)}.lvb.on{background:var(--red);border-color:var(--red);color:#fff}.lvb.on small{color:#fff}
 .okv{display:block;margin-top:4px;font-weight:700}
@@ -754,7 +754,7 @@ addEventListener('pagehide',()=>{if(G.code&&fbOk())FB.leave(G.code)});
 
 }
 </script>
-<script type="module" src="equipo15.js"></script>
+<script type="module" src="equipo16.js"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})</script>
 </body>
 </html>
