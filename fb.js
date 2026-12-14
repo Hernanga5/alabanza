@@ -29,6 +29,7 @@ if(cfg&&cfg.apiKey&&!window.FB){
    // El registro solo lo puede leer el administrador (lo revisan las reglas de Firestore).
    // Se usa una conexión aparte para no cambiar la sesión del grupo.
    async accesos(n=300){
+    {const u=auth.currentUser;if(u&&u.email=='gabyosigabyosi@gmail.com'&&u.emailVerified){const q=F.query(F.collection(db,'accesos'),F.orderBy('ts','desc'),F.limit(n));return(await F.getDocs(q)).docs.map(d=>d.data())}}
     if(!window.__adm){const a2=initializeApp(cfg,'admin');window.__adm={auth:A.getAuth(a2),db:F.getFirestore(a2)}}
     const X=window.__adm;
     if(!X.auth.currentUser){const pr=new A.GoogleAuthProvider();pr.setCustomParameters({prompt:'select_account'});await A.signInWithPopup(X.auth,pr)}
@@ -49,10 +50,19 @@ if(cfg&&cfg.apiKey&&!window.FB){
     try{const s=await F.getDoc(ref('login/'+u));if(s.exists()&&s.data().e)email=s.data().e}catch(_){}
     await A.setPersistence(auth,remember?A.browserLocalPersistence:A.browserSessionPersistence);
     await A.signInWithEmailAndPassword(auth,email,pw);return uid()},
+   // Administrador con su Gmail + contraseña (sin ventana de Google, que en el iPhone se queda colgada).
+   async adminLogin(email,pw){await ready.catch(()=>{});await A.setPersistence(auth,A.browserLocalPersistence);
+    email=String(email).trim().toLowerCase();
+    try{await A.signInWithEmailAndPassword(auth,email,pw)}
+    catch(e){if(!/invalid-credential|user-not-found|invalid-login/.test(e.code||''))throw e;
+     try{await A.createUserWithEmailAndPassword(auth,email,pw)}catch(e2){if(e2.code=='auth/email-already-in-use')throw{code:'auth/wrong-password'};throw e2}}
+    const u=auth.currentUser;await A.reload(u);
+    if(!u.emailVerified){await A.sendEmailVerification(u).catch(()=>{});return{verify:true}}
+    await u.getIdToken(true);return{ok:true}},
    async google(){await ready.catch(()=>{});const pr=new A.GoogleAuthProvider();pr.setCustomParameters({prompt:'select_account'});await A.signInWithPopup(auth,pr);return uid()},
    async logout(){anonOk=false;try{await A.signOut(auth)}catch(_){}},
    async perfil(){const u=auth.currentUser;if(!u||u.isAnonymous)return null;
-    const admG=u.email=='gabyosigabyosi@gmail.com';
+    const admG=u.email=='gabyosigabyosi@gmail.com'&&u.emailVerified;
     let c=null;try{const s=await F.getDoc(ref('cuentas/'+u.uid));if(s.exists())c=s.data()}catch(_){}
     if(!c)return admG?{pid:null,rol:'admin',nombre:'Gabriel (Google)',insts:[],cargo:[],google:true}:null;
     let p={};try{const s=await F.getDoc(ref('usuarios/'+c.pid));if(s.exists())p=s.data()}catch(_){}

@@ -157,7 +157,7 @@ table.mx{border-collapse:separate;border-spacing:3px;font-size:14px;min-width:10
   <h2 style="margin:0 0 6px;font-size:26px">Práctica de alabanza</h2>
   <p id="gintro" style="margin:0 0 16px">Entra con el usuario y la contraseña que te dio Gabriel.</p>
   <div id="gacct">
-   <label for="guser" style="font-weight:700">Usuario</label>
+   <label for="guser" style="font-weight:700" id="guserl">Usuario</label>
    <input id="guser" autocomplete="username" autocapitalize="none" spellcheck="false" class="gfield">
   </div>
   <div id="gguest" hidden>
@@ -173,7 +173,7 @@ table.mx{border-collapse:separate;border-spacing:3px;font-size:14px;min-width:10
   <p id="gerr" role="alert" style="color:#c2311f;font-weight:700;margin:10px 0 0;min-height:1.4em"></p>
   <p style="margin:8px 0 0;font-size:14px;display:flex;flex-direction:column;gap:6px">
    <a href="#" id="gswap" style="color:#1a1510;font-weight:700">Entrar con la contraseña del ministerio (sin cuenta)</a>
-   <a href="#" id="gadm" style="color:#6d6253">Soy el administrador: entrar con Google</a>
+   <a href="#" id="gadm" style="color:#6d6253">Soy el administrador</a>
   </p>
  </form>
 </div>
@@ -475,10 +475,11 @@ try{const ro=new ResizeObserver(()=>document.documentElement.style.setProperty('
   const g=id=>document.getElementById(id);
   const ok=d=>{g('gate').remove();res(d)};
   let guest=false,adminG=false;
-  const mode=x=>{guest=x;g('gacct').hidden=x;g('gguest').hidden=!x;g('gintro').textContent=x?'Escribe tu nombre y la contraseña del ministerio.':'Entra con el usuario y la contraseña que te dio Gabriel.';g('gswap').textContent=x?'Tengo usuario y contraseña':'Entrar con la contraseña del ministerio (sin cuenta)';g('gpwl').textContent=x?'Contraseña del ministerio':'Contraseña';g('gerr').textContent=''};
+  let adm=false;const amode=()=>{adm=true;guest=false;g('gacct').hidden=false;g('gguest').hidden=true;g('gintro').innerHTML='<b>Administrador.</b> Entra con tu Gmail y una contraseña. La primera vez, invéntala: te llegará un correo para confirmar.';g('guserl').textContent='Tu Gmail';g('guser').value='gabyosigabyosi@gmail.com';g('gpwl').textContent='Contraseña de administrador';g('gpw').value='';g('gswap').textContent='Volver a entrar con usuario';g('gadm').hidden=true;g('gerr').textContent=''};
+  const mode=x=>{adm=false;g('gadm').hidden=false;g('guserl').textContent='Usuario';guest=x;g('gacct').hidden=x;g('gguest').hidden=!x;g('gintro').textContent=x?'Escribe tu nombre y la contraseña del ministerio.':'Entra con el usuario y la contraseña que te dio Gabriel.';g('gswap').textContent=x?'Tengo usuario y contraseña':'Entrar con la contraseña del ministerio (sin cuenta)';g('gpwl').textContent=x?'Contraseña del ministerio':'Contraseña';g('gerr').textContent=''};
   let saved=null,me={};try{saved=localStorage.getItem('alab_pw');me=JSON.parse(localStorage.getItem('alab_me')||'{}')}catch(_){}
   if(me.nombre)g('gname').value=me.nombre;if(me.inst)g('ginst').value=me.inst;if(me.usuario)g('guser').value=me.usuario;if(me.nombre&&!me.pid&&!me.google)mode(true);if(!me.nombre)saved=null;
-  g('gswap').onclick=e=>{e.preventDefault();mode(!guest)};
+  g('gswap').onclick=e=>{e.preventDefault();mode(adm?false:!guest)};
   (async()=>{
    if(saved){try{ok(await open(saved));return}catch(_){try{localStorage.removeItem('alab_pw')}catch(_){}}}
    // Sesión de cuenta guardada (sin "recordar" la llave): entra directo
@@ -486,17 +487,20 @@ try{const ro=new ResizeObserver(()=>document.documentElement.style.setProperty('
    if(u&&!u.anon){try{const pf=await tmo(FB.perfil());if(pf){const k=await tmo(FB.llave());if(k){const d=await open(k);setMe(pf,false);ok(d)}}}catch(_){}}
   })();
   const err=t=>g('gerr').innerHTML=t;
-  g('gadm').onclick=async e=>{e.preventDefault();err('Abriendo Google…');const FB=await waitFB();if(!FB){err('Sin conexión con Firebase.');return}
-   try{await FB.google();const pf=await tmo(FB.perfil());if(!pf){err('Esa cuenta de Google no es la del administrador.');await FB.logout();return}
-    adminG=true;let k=null;try{k=await tmo(FB.llave(),8000)}catch(_){}
-    if(k){const d=await open(k);setMe(pf,false);try{if(g('grem').checked)localStorage.setItem('alab_pw',k)}catch(_){}ok(d);return}
-    mode(true);g('gname').value=pf.nombre||'Gabriel';err('Escribe la contraseña del ministerio. Quedará guardada para que las cuentas del equipo abran los cantos.')}
-   catch(x){const c=String(x&&x.code||x);err(/WhatsApp|FBAN|FBAV|Instagram/.test(navigator.userAgent)||/disallowed|web-storage|popup-blocked/.test(c)?'Abre la página en Safari o Chrome para entrar con Google.':/popup-closed|cancel/.test(c)?'Se cerró la ventana de Google.':'No se pudo entrar con Google ('+c+').')}};
+  g('gadm').onclick=e=>{e.preventDefault();amode()};
   g('gform').onsubmit=async e=>{e.preventDefault();const pw=g('gpw').value,rem=g('grem').checked;
    if(guest){const nm=g('gname').value.trim().replace(/\s+/g,' ');if(nm.length<2){err('Escribe tu nombre.');return}err('Abriendo…');
     let d;try{d=await open(pw)}catch(_){err('Contraseña incorrecta.');return}
-    if(adminG&&window.FB){err('Guardando…');let saved=true;try{await tmo(FB.set('config/llave',{pw}))}catch(x){saved=false;console.warn('llave',x)};const pf=await tmo(FB.perfil()).catch(()=>null);if(pf){setMe(pf,false);try{if(rem)localStorage.setItem('alab_pw',pw);if(!saved)localStorage.setItem('alab_llave_pend',pw)}catch(_){}ok(d);return}}
+    if(adminG&&window.FB){err('Guardando…');let saved=true;try{await tmo(window.FB.set('config/llave',{pw}))}catch(x){saved=false;console.warn('llave',x)};const pf=await tmo(window.FB.perfil()).catch(()=>null);if(pf){setMe(pf,false);try{if(rem)localStorage.setItem('alab_pw',pw);if(!saved)localStorage.setItem('alab_llave_pend',pw)}catch(_){}ok(d);return}}
     try{localStorage.setItem('alab_me',JSON.stringify({nombre:nm,inst:g('ginst').value,fresh:1}));if(rem)localStorage.setItem('alab_pw',pw)}catch(_){}ok(d);return}
+   if(adm){const em=g('guser').value.trim();if(!/@/.test(em)){err('Escribe tu Gmail.');return}if(pw.length<6){err('La contraseña debe tener al menos 6 letras o números.');return}err('Entrando…');
+    const FB=await waitFB();if(!FB){err('No hay conexión. Revisa tu internet.');return}
+    let r;try{r=await tmo(FB.adminLogin(em,pw),20000)}catch(x){const c=String(x&&x.code||x);err(/wrong-password|invalid-credential/.test(c)?'Contraseña incorrecta. Usa la misma que pusiste la primera vez.':/operation-not-allowed/.test(c)?'Falta habilitar “Correo electrónico/contraseña” en Firebase.':/weak-password/.test(c)?'La contraseña es muy corta (mínimo 6).':/too-many/.test(c)?'Demasiados intentos. Espera unos minutos.':/timeout/.test(c)?'Tardó demasiado. Revisa tu internet.':'No se pudo entrar ('+c+').');return}
+    if(r.verify){err('Te mandé un correo a <b>'+em+'</b> (revisa también Spam). Ábrelo, toca el enlace para confirmar, y luego regresa aquí y toca <b>Entrar</b> otra vez.');return}
+    const pf=await tmo(FB.perfil()).catch(()=>null);if(!pf){err('Ese correo no es el del administrador.');await FB.logout();return}
+    adminG=true;let k=null;try{k=await tmo(FB.llave(),8000)}catch(_){}
+    if(k){try{const d=await open(k);setMe(pf,false);try{if(rem)localStorage.setItem('alab_pw',k)}catch(_){}ok(d);return}catch(_){}}
+    mode(true);g('gname').value=pf.nombre||'Gabriel';err('¡Listo, eres administrador! Ahora escribe la contraseña del ministerio y toca Entrar. Quedará guardada para las cuentas del equipo.');return}
    const us=g('guser').value.trim();if(!us){err('Escribe tu usuario.');return}if(!pw){err('Escribe tu contraseña.');return}err('Entrando…');
    const FB=await waitFB();if(!FB){err('No hay conexión. Revisa tu internet.');return}
    try{await tmo(FB.login(us,pw,rem),20000)}catch(x){const c=String(x&&x.code||x);
