@@ -55,7 +55,7 @@ if(cfg&&cfg.apiKey&&!window.FB){
     email=String(email).trim().toLowerCase();
     try{await A.signInWithEmailAndPassword(auth,email,pw)}
     catch(e){if(!/invalid-credential|user-not-found|invalid-login/.test(e.code||''))throw e;
-     try{await A.createUserWithEmailAndPassword(auth,email,pw)}catch(e2){if(e2.code=='auth/email-already-in-use')throw{code:'auth/wrong-password'};throw e2}}
+     try{await A.createUserWithEmailAndPassword(auth,email,pw)}catch(e2){if(e2.code=='auth/email-already-in-use'){await A.sendPasswordResetEmail(auth,email).catch(()=>{});throw{code:'reset-sent'}}throw e2}}
     const u=auth.currentUser;await A.reload(u);
     if(!u.emailVerified){await A.sendEmailVerification(u).catch(()=>{});return{verify:true}}
     await u.getIdToken(true);return{ok:true}},
