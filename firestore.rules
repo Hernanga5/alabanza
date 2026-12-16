@@ -95,7 +95,7 @@ service cloud.firestore {
     // Lo que cada quien dice que se sabe (solo lo escribe el mismo músico)
     match /avance/{pid} {
       allow read: if member();
-      allow write: if member() && !gAdmin() && myPid() == pid;
+      allow write: if (member() && !gAdmin() && myPid() == pid) || staff();
     }
     // Lo que confirman el admin, el líder o los encargados en el ensayo
     match /confirma/{pid} {
