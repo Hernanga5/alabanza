@@ -6,7 +6,7 @@ const NIV=[0,25,50,75,80,100],NIVL=['No la sé','Apenas','La mitad','Casi','Bien
 const TIPOS=['Entrada','Tiempo','Notas / tono','Adorno','Transición','Volumen','Final','Letra / guía','Otro'];
 const SECS0=['Intro','Estrofa','Coro','Puente','Final'];
 const ROLES={admin:'Administrador',lider:'Líder de alabanza',encargado:'Encargado de instrumento',musico:'Músico'};
-const ROLDESC={admin:'Puedes todo: personas, listas, cantos, letras, marcar a todos, ensayo y En vivo.',lider:'Armas listas, editas cantos y letras, marcas a todos y diriges el ensayo y En vivo.',encargado:'Grabas adornos, editas letras, marcas y calificas a los de tu instrumento, y diriges el ensayo y En vivo.',musico:'Ves listas, letras y adornos; marcas tu columna y te autoevalúas.'};
+const ROLDESC={admin:'Puedes todo: personas, listas, cantos, letras, marcar a todos, ensayo y En vivo.',lider:'Armas listas, editas cantos y letras, marcas a todos y diriges el ensayo y En vivo.',encargado:'Grabas adornos, editas letras, marcas y calificas a los de tu instrumento, y diriges el ensayo y En vivo.',musico:'Ves listas, letras y adornos; agregas cantos nuevos y su letra; marcas tu columna y te autoevalúas.'};
 const META_DIAS=7;
 const $=id=>document.getElementById(id);
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -26,6 +26,9 @@ const role=()=>S.me&&S.me.rol||'';
 const isAdmin=()=>role()=='admin',isLider=()=>isAdmin()||role()=='lider',isStaff=()=>isLider()||role()=='encargado';
 const cargo=()=>isAdmin()?Object.keys(INSTS):(S.me&&S.me.cargo)||[];
 const canLetra=()=>isStaff();
+// Cualquiera con cuenta puede agregar cantos nuevos y ponerle la letra a un canto que no la tiene
+const hasAcct=()=>!!(S.me&&(S.me.pid||S.me.google));
+const canAddLetra=c=>isStaff()||(hasAcct()&&!(c&&c.letra&&c.letra.trim()));
 const canAdorno=i=>isAdmin()||(role()=='encargado'&&cargo().includes(i));
 const active=()=>S.users.filter(u=>u.activo!==false);
 const uById=id=>S.users.find(u=>u.id==id);
@@ -269,9 +272,10 @@ function vRep(){
  let h=`<div class="rbar"><input class="tin" id="rq" type="search" placeholder="🔍 Buscar canto o autor" value="${esc(S.q)}"><select id="ro" class="tin" aria-label="Ordenar"><option value="lista"${S.ro=='lista'?' selected':''}>Orden</option><option value="bajo"${S.ro=='bajo'?' selected':''}>Menos sabidos</option><option value="alto"${S.ro=='alto'?' selected':''}>Más sabidos</option><option value="az"${S.ro=='az'?' selected':''}>A–Z</option></select></div>
  <div class="hscroll"><button class="chip${S.rt=='all'&&S.filt!='next'?' on':''}" data-act="rt" data-v="all">Todos ${S.cantos.length}</button><button class="chip${S.rt=='alabanza'?' on':''}" data-act="rt" data-v="alabanza">Alabanzas ${nAl}</button><button class="chip${S.rt=='adoracion'?' on':''}" data-act="rt" data-v="adoracion">Adoraciones ${nAd}</button><button class="chip${S.filt=='next'?' on':''}" data-act="filt" data-v="${S.filt=='next'?'all':'next'}">⭐ Próxima lista</button></div>
  ${tonos.length?`<div class="hscroll"><button class="chip${!S.tono?' on':''}" data-act="tono" data-v="">Tono: todos</button>${tonos.map(t=>`<button class="chip${S.tono==t?' on':''}" data-act="tono" data-v="${t}">${t}</button>`).join('')}</div>`:''}
- <div class="hscroll tools"><button class="chip${S.vista?' on':''}" data-act="vista">👁 Vista</button>${canList()?`<button class="chip${S.selMode?' on':''}" data-act="selmode">${S.selMode?'✓ Escogiendo':'☐ Armar lista'}</button>`:''}${edit?'<button class="chip" data-act="cnew">＋ Canto</button>':''}${isAdmin()?'<button class="chip" data-act="pnew">＋ Músico</button><button class="chip" data-act="ilist">🎸 Instrumentos</button>':''}</div>`;
+ <div class="hscroll tools"><button class="chip${S.vista?' on':''}" data-act="vista">👁 Vista</button>${canList()?`<button class="chip${S.selMode?' on':''}" data-act="selmode">${S.selMode?'✓ Escogiendo':'☐ Armar lista'}</button>`:''}${hasAcct()?'<button class="chip on" data-act="cnew">＋ Agregar canto</button>':''}${isAdmin()?'<button class="chip" data-act="pnew">＋ Músico</button><button class="chip" data-act="ilist">🎸 Instrumentos</button>':''}</div>`;
  if(isAdmin()&&S.cantos.filter(c=>c.num).length<138)h+=`<div class="card"><b>Repertorio del ministerio (138 cantos)</b><p class="note">Carga las 85 alabanzas y 53 adoraciones con su tono. Los que ya existan no se duplican.</p><button class="b main" data-act="importar">Cargar repertorio</button></div>`;
- if(!S.cantos.length)return h+'<div class="empty">Todavía no hay cantos.</div>';
+ if(!S.cantos.length)return h+`<div class="empty">Todavía no hay cantos.${hasAcct()?'<br><br><button class="b main" data-act="cnew">＋ Agregar canto</button>':''}</div>`;
+ if(!cs.length)return h+`<div class="empty">${S.q.trim()?`No encontré «${esc(S.q.trim())}».`:'Ningún canto con ese filtro.'}${hasAcct()?`<br><br><button class="b main" data-act="cnew" data-t="${esc(S.q.trim())}">＋ Agregar${S.q.trim()?` «${esc(S.q.trim())}»`:''} como canto nuevo</button>`:''}</div>`;
  const anyMark=P.some(canMark);
  if(anyMark)h+=`<p class="note tip">${isLider()?'Toca un cuadro':'Toca tu columna'}: <b style="color:#2e7d32">✓</b>100 → <b>80</b> → <b style="color:#b7791f">½</b> → <b style="color:#c2311f">✗</b> → vacío</p>`;
  let lastG='';
@@ -313,7 +317,7 @@ function vCanto(c){
  if(!T.some(x=>x[0]==S.ctab))S.ctab='letra';
  const pill=(t,v)=>`<span class="pill" style="background:color-mix(in srgb,${pctC(v)} 18%,transparent);color:${pctC(v)}">${t} ${v??'—'}%</span>`;
  let h=`<button class="b sm" data-act="back">← ${S.from=='hoy'?'Inicio':S.from=='eq'?'Equipo':'Cantos'}</button>
- <div class="card hero chero"><h2>${esc(c.titulo)}</h2><div class="cap">${[c.tipo=='adoracion'?'Adoración':c.tipo?'Alabanza':'',c.num&&'#'+c.num,c.tono&&'Tono '+esc(c.tono),c.autor&&esc(c.autor),c.bpm&&'♩ '+c.bpm,c.compas&&esc(c.compas)].filter(Boolean).join(' · ')}</div>
+ <div class="card hero chero"><h2>${esc(c.titulo)}</h2><div class="cap">${[c.tipo=='adoracion'?'Adoración':c.tipo?'Alabanza':'',c.num&&'#'+c.num,c.tono&&'Tono '+esc(c.tono),c.autor&&esc(c.autor),c.bpm&&'♩ '+c.bpm,c.compas&&esc(c.compas)].filter(Boolean).join(' · ')}</div>${c.por&&!c.num?`<div class="note">Agregado por ${esc(c.por)}</div>`:''}
  <div class="pcts">${inL?'<span class="tag">⭐ Próxima lista</span>':''}${me.pid?pill('Yo',my):''}${pill('Equipo',r.avg)}</div>
  ${c.nota?`<p class="note">${esc(c.nota)}</p>`:''}
  <div class="hscroll acts">${c.ref?`<a class="chip lnk" href="${esc(c.ref)}" target="_blank" rel="noopener">▶ Original</a>`:''}${hasN?`<button class="chip" data-act="notas" data-t="${esc(c.notas)}">🎺 Notas de metales</button>`:''}${isStaff()?`<button class="chip" data-act="lvthis" data-id="${c.id}">📺 Mostrar en vivo</button>`:''}${isLider()?`<button class="chip" data-act="cedit" data-id="${c.id}">✏️ Editar canto</button>`:''}</div></div>
@@ -321,8 +325,8 @@ function vCanto(c){
  h+=({letra:()=>tabLetra(c),adornos:()=>tabAdornos(c,myI),equipo:()=>tabEquipo(c,ppl),avance:()=>tabAvance(c,ppl)}[S.ctab])();
  return h}
 function tabLetra(c){const has=!!(c.letra&&c.letra.trim());
- if(!has)return`<div class="empty"><p><b>Este canto todavía no tiene letra.</b></p>${canLetra()?`<p>Pégala como la tengas: con los acordes arriba de cada renglón (como viene en internet o WhatsApp) o entre corchetes.</p><button class="b main" data-act="ledl" data-id="${c.id}">＋ Agregar letra y acordes</button>`:'<p>Cuando el líder o un encargado la agregue, aquí la verás con los acordes, y cambiará sola si la corrigen.</p>'}</div>`;
- return letraCtl(c,true)+letraHTML(c,false)+(canLetra()?`<p style="margin-top:16px"><button class="b" data-act="ledl" data-id="${c.id}">✏️ Editar letra</button></p>`:'')}
+ if(!has)return`<div class="empty"><p><b>Este canto todavía no tiene letra.</b></p>${canAddLetra(c)?`<p>Pégala como la tengas: con los acordes arriba de cada renglón (como viene en internet o WhatsApp) o entre corchetes.</p><button class="b main" data-act="ledl" data-id="${c.id}">＋ Agregar letra y acordes</button>`:'<p>Cuando alguien del equipo la agregue, aquí la verás con los acordes.</p>'}</div>`;
+ return letraCtl(c,true)+letraHTML(c,false)+`<p class="note" style="margin-top:14px">${c.letraPor?'Letra capturada por '+esc(c.letraPor)+'. ':''}${canLetra()?'':'¿Ves un error? Avísale a tu encargado o al líder.'}</p>`+(canLetra()?`<p><button class="b" data-act="ledl" data-id="${c.id}">✏️ Corregir letra</button></p>`:'')}
 function tabAdornos(c,myI){
  const allI=Object.keys(INSTS),withA=new Set(S.adornos.filter(a=>a.canto==c.id).map(a=>a.inst));
  if(!S.vinst||!INSTS[S.vinst])S.vinst=myI.find(i=>INSTS[i])||[...withA][0]||allI[0];
@@ -354,16 +358,21 @@ function adCard(a){const u=a.autorPid&&uById(a.autorPid),mine=canAdorno(a.inst);
  ${a.nota?`<p>${esc(a.nota)}</p>`:''}${a.link?`<p><a href="${esc(a.link)}" target="_blank" rel="noopener">Ver referencia</a></p>`:''}
  ${a.listo?`<div class="pl" data-aid="${a.id}"><button class="b main" data-act="load" data-id="${a.id}">▶ Practicar</button></div>`:'<p class="note">Subiendo…</p>'}</div>`}
 
-function vCantoEdit(){const E=S.edit.d,songs=window.ALAB?ALAB.songs():[];
- return`<div class="card"><h2>${E.id?'Editar canto':'Nuevo canto'}</h2>
- <label class="lab">Nombre del canto<input class="tin" id="ct" value="${esc(E.titulo||'')}"></label>
- <div class="row"><label class="lab" style="flex:1">Tono<input class="tin" id="cto" value="${esc(E.tono||'')}" placeholder="Ej. Sol"></label><label class="lab" style="flex:1">Tempo (♩)<input class="tin" id="cbp" type="number" min="30" max="240" value="${esc(E.bpm||'')}"></label><label class="lab" style="flex:1">Compás<input class="tin" id="ccp" value="${esc(E.compas||'')}" placeholder="4/4"></label></div>
- <div class="row"><label class="lab" style="flex:1">Tipo<select class="tin" id="cti"><option value="alabanza"${E.tipo!='adoracion'?' selected':''}>Alabanza</option><option value="adoracion"${E.tipo=='adoracion'?' selected':''}>Adoración</option></select></label><label class="lab" style="flex:2">Autor / versión<input class="tin" id="cau" value="${esc(E.autor||'')}"></label></div>
- <label class="lab">Secciones (separadas por coma, en orden)<input class="tin" id="cse" value="${esc((E.secciones||SECS0).join(', '))}"></label>
+function vCantoEdit(){const E=S.edit.d,songs=window.ALAB?ALAB.songs():[],isNew=!E.id;
+ return`<div class="card"><h2>${isNew?'Agregar canto':'Editar canto'}</h2>
+ ${isNew?'<p class="note">Lo ve todo el equipo al momento. Solo el nombre es obligatorio; lo demás lo puedes completar después.</p>':''}
+ <label class="lab">Nombre del canto<input class="tin" id="ct" value="${esc(E.titulo||'')}" placeholder="Ej. Mesa"></label>
+ <div class="row"><label class="lab" style="flex:1 1 130px">Tipo<select class="tin" id="cti"><option value="alabanza"${E.tipo!='adoracion'?' selected':''}>Alabanza</option><option value="adoracion"${E.tipo=='adoracion'?' selected':''}>Adoración</option></select></label>
+ <label class="lab" style="flex:1 1 90px">Tono<input class="tin" id="cto" value="${esc(E.tono||'')}" placeholder="Ej. Am"></label></div>
+ <label class="lab">Autor / versión<input class="tin" id="cau" value="${esc(E.autor||'')}" placeholder="Ej. Jorge Jaenz"></label>
+ ${isNew?`<label class="lab">Letra y acordes (opcional)<textarea class="tin mono" id="cle" rows="8" spellcheck="false" placeholder="Pégala como la tengas: acordes arriba de cada renglón o entre corchetes">${esc(E.letra||'')}</textarea></label>`:''}
+ <details${isNew?'':' open'}><summary class="lab">Más datos (tempo, partes, liga, partitura de metales)</summary>
+ <div class="row"><label class="lab" style="flex:1">Tempo (♩)<input class="tin" id="cbp" type="number" min="30" max="240" value="${esc(E.bpm||'')}"></label><label class="lab" style="flex:1">Compás<input class="tin" id="ccp" value="${esc(E.compas||'')}" placeholder="4/4"></label></div>
+ <label class="lab">Partes del canto (separadas por coma, en orden)<input class="tin" id="cse" value="${esc((E.secciones||SECS0).join(', '))}"></label>
  <label class="lab">Liga del original (YouTube)<input class="tin" id="crf" value="${esc(E.ref||'')}" placeholder="https://youtu.be/…"></label>
- <label class="lab">Partitura de metales en la app (opcional)<select id="cno" class="tin"><option value="">— ninguna —</option>${songs.map(s=>`<option${s.t==E.notas?' selected':''}>${esc(s.t)}</option>`).join('')}</select></label>
- <label class="lab">Indicaciones para todos<textarea class="tin" id="cnt" rows="3">${esc(E.nota||'')}</textarea></label>
- <div class="row"><button class="b main" data-act="csave">Guardar</button><button class="b" data-act="cancel">Cancelar</button>${E.id&&isAdmin()?'<button class="b" data-act="cdel">Borrar canto</button>':''}</div></div>`}
+ <label class="lab">Partitura de metales en la app<select id="cno" class="tin"><option value="">— ninguna —</option>${songs.map(x=>`<option${x.t==E.notas?' selected':''}>${esc(x.t)}</option>`).join('')}</select></label>
+ <label class="lab">Indicaciones para todos<textarea class="tin" id="cnt" rows="2">${esc(E.nota||'')}</textarea></label></details>
+ <div class="row stickyb"><button class="b main" data-act="csave">${isNew?'Agregar canto':'Guardar'}</button><button class="b" data-act="cancel">Cancelar</button>${E.id&&isAdmin()?'<button class="b" data-act="cdel">Borrar canto</button>':''}</div></div>`}
 
 function vAdornoNew(){const E=S.edit.d,c=cById(E.canto);
  return`<div class="card"><h2>Nuevo adorno · ${ICO[E.inst]} ${INSTS[E.inst]}</h2><p class="note">${esc(c?c.titulo:'')}</p>
@@ -498,7 +507,7 @@ function vVivo(){const L=S.live&&S.live.activo?S.live:null,dir=isStaff();
  if(!c)return h+'<p class="note">Escogiendo canto…</p>';
  h+=`<div class="card hero"><div class="hrow"><div>${k>=0?`<small>${k+1} de ${cs.length}</small>`:''}<h2>${esc(c.titulo)}</h2><div class="cap">${esc(c.tono||'')}</div></div>${k>=0&&cs[k+1]?`<small class="note" style="text-align:right">Sigue:<br><b>${esc(cs[k+1].titulo)}</b></small>`:''}</div></div>`;
  h+=letraCtl(c,false);
- h+=bl.length?letraHTML(c,true):`<div class="empty">Este canto todavía no tiene letra.${canLetra()?`<br><br><button class="b main" data-act="ledl" data-id="${c.id}" data-back="vivo">＋ Agregar letra</button>`:''}</div>`;
+ h+=bl.length?letraHTML(c,true):`<div class="empty">Este canto todavía no tiene letra.${canAddLetra(c)?`<br><br><button class="b main" data-act="ledl" data-id="${c.id}" data-back="vivo">＋ Agregar letra</button>`:''}</div>`;
  if(dir&&S.liveOn)h+=`<div class="row stickyb"><button class="b" data-act="lvprev">◀ Anterior</button><button class="b main" data-act="lvnext">Siguiente ▶</button></div><p class="note">Toca una parte de la letra para mostrarla a todos. “Siguiente” avanza parte por parte y luego al siguiente canto.</p>`;
  else if(dir)h+=`<p class="note">Estás viendo. Toca <b>🎛 Dirigir</b> para cambiar canto y parte.</p>`;
  return h}
@@ -604,7 +613,7 @@ const act={
  vup:b=>{const o=vcols(pcols()).map(x=>x.k),k=o.indexOf(b.dataset.k);if(k>0)[o[k-1],o[k]]=[o[k],o[k-1]];VP.order=o;saveVP()},
  vdn:b=>{const o=vcols(pcols()).map(x=>x.k),k=o.indexOf(b.dataset.k);if(k>=0&&k<o.length-1)[o[k+1],o[k]]=[o[k],o[k+1]];VP.order=o;saveVP()},
  ledl:b=>{const c=cById(b.dataset.id||S.canto);if(!c)return false;S.as=0;S.tab='rep';S.canto=c.id;S.ctab='letra';S.edit={k:'letra',d:{id:c.id,letra:c.letra||'',back:b.dataset.back||null}};scrollTo(0,0)},
- lesave:async()=>{const t=aCorchetes($('lle').value).replace(/\n{3,}/g,'\n\n').trim();const E=S.edit.d;try{await FB.set('cantos/'+E.id,{letra:t,act:FB.ts()});const c=cById(E.id);if(c)c.letra=t;S.edit=null;S.msg='Letra guardada. Ya la ven todos.';if(E.back=='vivo'){S.tab='vivo';S.canto=null}scrollTo(0,0)}catch(e){S.msg='No se guardó ('+(e.code||e)+').'+(/permission/.test(e.code||'')?' Publica las reglas nuevas en Firebase.':'')}},
+ lesave:async()=>{const t=aCorchetes($('lle').value).replace(/\n{3,}/g,'\n\n').trim();const E=S.edit.d;try{await FB.set('cantos/'+E.id,{letra:t,letraPor:S.me.nombre,act:FB.ts()});const c=cById(E.id);if(c)c.letra=t;S.edit=null;S.msg='Letra guardada. Ya la ven todos.';if(E.back=='vivo'){S.tab='vivo';S.canto=null}scrollTo(0,0)}catch(e){S.msg='No se guardó ('+(e.code||e)+').'+(/permission/.test(e.code||'')?' Publica las reglas nuevas en Firebase.':'')}},
  lecancel:()=>{const E=S.edit.d;S.edit=null;if(E.back=='vivo'){S.tab='vivo';S.canto=null}},
  ctab:b=>{S.ctab=b.dataset.v;S.as=0;if(S.ctab!='avance')S.evf=null},
  eqt:b=>{S.eq=b.dataset.v;S.bol=null;S.edit=null;scrollTo(0,0)},
@@ -702,17 +711,24 @@ const act={
  lsave:async()=>{readList();const E=S.edit.d;if(!E.fecha){S.msg='Pon la fecha.';return}if(!E.cantos.length){S.msg='Agrega al menos un canto.';return}
   try{const brass=window.ALAB?ALAB.songs():[];for(let k=0;k<E.cantos.length;k++){const id=E.cantos[k];if(!id.startsWith('new:'))continue;const t=id.slice(4);const ex=S.cantos.find(c=>c.titulo.toLowerCase()==t.toLowerCase());
    if(ex){E.cantos[k]=ex.id;continue}const bs=brass.find(x=>x.t.toLowerCase()==t.toLowerCase());
-   E.cantos[k]=await FB.add('cantos',{titulo:t,secciones:SECS0.slice(),notas:bs?bs.t:'',bpm:bs&&bs.bpm||null,creado:FB.ts(),act:FB.ts()})}}catch(e){S.msg='No se pudieron agregar los cantos nuevos ('+(e.code||e)+').';return}
+   E.cantos[k]=await FB.add('cantos',{titulo:t,secciones:SECS0.slice(),notas:bs?bs.t:'',bpm:bs&&bs.bpm||null,por:S.me.nombre,porPid:S.me.pid||null,creado:FB.ts(),act:FB.ts()})}}catch(e){S.msg='No se pudieron agregar los cantos nuevos ('+(e.code||e)+').';return}
   const d={fecha:E.fecha,titulo:E.titulo||'Servicio',ensayo:E.ensayo||'',nota:E.nota||'',cantos:E.cantos,musicos:E.musicos,por:S.me.nombre,act:FB.ts()};
   try{let id=E.id;if(id)await FB.set('listas/'+id,d);else id=await FB.add('listas',{...d,pubDia:hoy(),publicada:FB.ts()});S.edit=null;S.msg='Lista guardada.';const nl={...d,id};setTimeout(()=>shareBox(listaTxt(nl),'¿La mandas al grupo de WhatsApp?'),80)}catch(e){S.msg='No se pudo guardar la lista ('+(e.code||e)+').'}},
  ldel:async()=>{if(!confirm('¿Borrar esta lista?'))return false;try{await FB.del('listas/'+S.edit.d.id);S.edit=null}catch(e){S.msg='No se pudo borrar.'}},
  // cantos
- cnew:()=>{S.edit={k:'canto',d:{secciones:SECS0.slice()}}},
+ cnew:b=>{S.edit={k:'canto',d:{titulo:(b&&b.dataset&&b.dataset.t)||'',tipo:S.rt=='adoracion'?'adoracion':'alabanza',secciones:SECS0.slice()}};S.tab='rep';S.canto=null;scrollTo(0,0)},
  cedit:b=>{S.edit={k:'canto',d:{...cById(b.dataset.id)}}},
- csave:async()=>{const v=id=>$(id).value.trim();const t=v('ct');if(!t){S.msg='Escribe el nombre del canto.';return}
-  const d={titulo:t,tipo:$('cti').value,autor:v('cau'),tono:v('cto'),bpm:+v('cbp')||null,compas:v('ccp'),secciones:v('cse').split(',').map(x=>x.trim()).filter(Boolean),ref:v('crf'),notas:$('cno').value,nota:v('cnt'),act:FB.ts()};
+ csave:async()=>{const v=id=>($(id)?$(id).value:'').trim();const t=v('ct').replace(/\s+/g,' ');if(!t){S.msg='Escribe el nombre del canto.';return}
+  const E=S.edit.d,isNew=!E.id;
+  if(isNew){const dup=S.cantos.find(c=>sameSong(c.titulo,t));if(dup&&!confirm('Ya existe «'+dup.titulo+'». ¿Agregarlo de todos modos?')){S.edit=null;S.canto=dup.id;S.ctab='letra';return}}
+  const d={titulo:t,tipo:$('cti').value,autor:v('cau'),tono:v('cto'),bpm:+v('cbp')||null,compas:v('ccp'),secciones:v('cse').split(',').map(x=>x.trim()).filter(Boolean),ref:v('crf'),notas:$('cno')?$('cno').value:'',nota:v('cnt'),act:FB.ts()};
   if(!d.secciones.length)d.secciones=SECS0.slice();
-  try{if(S.edit.d.id){await FB.set('cantos/'+S.edit.d.id,d);S.canto=S.edit.d.id}else{const id=await FB.add('cantos',{...d,creado:FB.ts()});S.canto=id}S.edit=null;S.msg=''}catch(e){S.msg='No se pudo guardar ('+(e.code||e)+').'}},
+  try{if(!isNew){await FB.set('cantos/'+E.id,d);S.canto=E.id;S.msg='Canto guardado.'}
+   else{const le=$('cle')?aCorchetes($('cle').value).replace(/\n{3,}/g,'\n\n').trim():'';
+    const id=await FB.add('cantos',{...d,letra:le,por:S.me.nombre,porPid:S.me.pid||null,...(le?{letraPor:S.me.nombre}:{}),creado:FB.ts()});
+    S.canto=id;S.ctab='letra';S.q='';S.msg='Canto agregado. Ya lo ve todo el equipo.'}
+   S.edit=null}
+  catch(e){S.msg='No se pudo guardar ('+(e.code||e)+').'+(/permission/.test(e.code||'')?' Publica las reglas nuevas en Firebase.':'')}},
  cdel:async()=>{if(!confirm('¿Borrar el canto? Sus adornos ya no se verán.'))return false;try{await FB.del('cantos/'+S.edit.d.id);S.edit=null;S.canto=null}catch(e){S.msg='No se pudo borrar.'}},
  // adornos
  anew:b=>{S.edit={k:'adorno',d:{canto:S.canto,inst:b.dataset.i,seccion:secsOf(cById(S.canto))[0]}}},

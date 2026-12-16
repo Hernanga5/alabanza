@@ -65,13 +65,19 @@ service cloud.firestore {
     // Repertorio y listas del domingo
     match /cantos/{cid} {
       allow read: if member();
+      // Líderes y administrador: todo (editar datos, marcar, borrar)
       allow write: if lider();
-      // Si todo el equipo arma listas, pueden agregar cantos nuevos desde la lista
+      // Cualquiera del equipo puede agregar cantos nuevos
       allow create: if member()
-        && get(/databases/$(database)/documents/config/ajustes).data.get('listasTodos', false) == true;
-      // Encargados (y líderes) pueden escribir o corregir la letra con acordes
+        && request.resource.data.titulo is string
+        && request.resource.data.titulo.size() > 0
+        && request.resource.data.titulo.size() < 150;
+      // Encargados corrigen la letra con acordes
       allow update: if staff()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['letra', 'act']);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['letra', 'letraPor', 'act']);
+      // Cualquiera puede ponerle la letra a un canto que todavía no la tiene
+      allow update: if member() && resource.data.get('letra', '') == ''
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['letra', 'letraPor', 'act']);
     }
     match /listas/{lid} {
       allow read: if member();
