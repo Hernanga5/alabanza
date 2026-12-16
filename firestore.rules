@@ -69,6 +69,9 @@ service cloud.firestore {
       // Si todo el equipo arma listas, pueden agregar cantos nuevos desde la lista
       allow create: if member()
         && get(/databases/$(database)/documents/config/ajustes).data.get('listasTodos', false) == true;
+      // Encargados (y líderes) pueden escribir o corregir la letra con acordes
+      allow update: if staff()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['letra', 'act']);
     }
     match /listas/{lid} {
       allow read: if member();
