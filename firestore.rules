@@ -75,6 +75,11 @@ service cloud.firestore {
       allow write: if lider() || (member()
         && get(/databases/$(database)/documents/config/ajustes).data.get('listasTodos', false) == true);
     }
+    // En vivo: el líder/encargado cambia el canto y la parte; todos lo ven al momento
+    match /envivo/{d} {
+      allow read: if member();
+      allow write: if staff();
+    }
     // Calificaciones tipo boleta: el encargado evalúa; cada músico se autoevalúa y ve solo las suyas
     match /evals/{id} {
       allow read: if staff() || (member() && !gAdmin() && resource.data.pid == myPid());

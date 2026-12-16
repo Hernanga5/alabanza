@@ -1,4 +1,4 @@
-const C='alabanza-v19',SHELL=['./','index.html','songs.enc','fb18.js','equipo18.js','firebase-config.js','manifest.webmanifest','icon-192.png','icon-512.png'];
+const C='alabanza-v20',SHELL=['./','index.html','songs.enc','fb19.js','equipo19.js','firebase-config.js','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(SHELL.map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>{})))));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!=C&&!x.startsWith('alab-adornos')).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 const put=(req,r)=>{if(r&&r.ok){const cp=r.clone();caches.open(C).then(c=>c.put(req,cp))}return r};
