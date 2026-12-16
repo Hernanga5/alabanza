@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="firebase-config.js"></script>
-<script type="module" src="fb19.js"></script>
+<script type="module" src="fb20.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#e3a521">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -210,6 +210,11 @@ button.ihb{border-color:var(--line)}button.ihb:hover{border-color:var(--ink)}.ih
 textarea.mono{font-family:ui-monospace,Menlo,monospace;font-size:15px;line-height:1.4}
 .livebar{display:flex;align-items:center;gap:8px;background:#fdecea;border-radius:12px;padding:8px 10px;margin-bottom:8px}.livebar b{color:#c2311f}.livebar .note{flex:1}
 .livebn{display:flex;align-items:center;gap:8px;width:100%;border:0;border-radius:12px;background:#c2311f;color:#fff;font:700 15px Archivo,sans-serif;padding:10px 12px;margin-bottom:10px;cursor:pointer;text-align:left}.livebn .dot{background:#fff}
+.vista{border-color:var(--brass)}.vcl{list-style:none;padding:0;margin:6px 0 0}.vcl li{display:flex;align-items:center;justify-content:space-between;gap:6px;border-top:1px solid var(--line);padding:4px 0}.vcl li.off{opacity:.5}.vcl .chk{margin:0;flex:1}.vcl .lb{display:flex;gap:4px}
+.mtx.notono .cname small{display:none}
+.mtx.sz-c .cname{padding:2px 4px}.mtx.sz-c .cname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mtx.sz-c .cname b{font-size:12px;display:inline}.mtx.sz-c .cname small{font-size:10px}.mtx.sz-c .mc{width:30px;height:30px;font-size:12px;border-radius:8px}.mtx.sz-c .mc.m{font-size:15px}.mtx.sz-c td{padding:1px}.mtx.sz-c .mp{font-size:12px;padding:3px 2px;min-width:38px}.mtx.sz-c .ihb{width:48px!important;min-height:52px;font-size:16px}.mtx.sz-c .ihb small{display:none}.mtx.sz-c tr.grp td{padding:3px 8px;font-size:12px}
+.mtx.sz-c .ct{width:110px!important;min-width:110px!important;max-width:110px!important}.mtx.sz-c .pc{left:110px!important;min-width:46px!important}
+.mtx.sz-g .cname b{font-size:17px}.mtx.sz-g .mc{width:48px;height:48px;font-size:18px}.mtx.sz-g .ihb{width:76px!important}
 </style>
 </head>
 <body>
@@ -774,7 +779,7 @@ addEventListener('pagehide',()=>{if(G.code&&fbOk())FB.leave(G.code)});
 
 }
 </script>
-<script type="module" src="equipo19.js"></script>
+<script type="module" src="equipo20.js"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})</script>
 </body>
 </html>
