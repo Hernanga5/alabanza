@@ -260,6 +260,10 @@ body[data-view=team] #menuBtn{display:none}
 .psheet{padding:14px 8px 18px;margin:8px 0 12px}.psheet h3{font-size:19px}.psheet .meta{font-size:13px}
 .seg-sm{margin-top:-2px}.seg-sm button{min-height:36px;font-size:13px}
 .plist{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}.b.pl{text-align:left;width:100%}
+.lnav-sp{height:86px}
+.lnavb{position:fixed;left:0;right:0;bottom:calc(66px + env(safe-area-inset-bottom));z-index:40;display:flex;gap:8px;align-items:stretch;padding:8px 10px;background:var(--card);border-top:2px solid var(--line);box-shadow:0 -4px 14px rgba(0,0,0,.12)}
+.lnavb .lnb{flex:0 0 64px;min-height:60px;font-size:26px;padding:0}.lnavb .lnb[disabled]{opacity:.35}
+.lnav-t{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;border:0;background:none;color:var(--ink);font:inherit;text-align:center;cursor:pointer}.lnav-t small{color:var(--mute);font-weight:700}.lnav-t b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .msgb{display:flex;align-items:center;justify-content:space-between;gap:10px}.prog+.b{margin-top:12px}.pcts{align-items:center}.pcts .tag{font-size:14px;padding:8px 12px;border-radius:999px}
 .lbar{margin-bottom:6px}.lbar .chip{min-height:40px}
 .yo-h{display:flex;gap:14px;align-items:center}.yo-h h2{margin:0}.yo-h small{color:var(--mute);font-weight:600}
@@ -833,7 +837,7 @@ addEventListener('pagehide',()=>{if(G.code&&fbOk())FB.leave(G.code)});
 
 }
 </script>
-<script type="module" src="equipo24.js"></script>
+<script type="module" src="equipo25.js"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})</script>
 </body>
 </html>
