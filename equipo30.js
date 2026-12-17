@@ -90,7 +90,7 @@ const fsBtn='<button class="chip fsb" data-act="fsgo">⛶ Pantalla completa</but
 // ---------- Escala, acordes y círculo de quintas (ventana flotante) ----------
 const KINDS={pno:'🎹 Piano',gui:'🎸 Guitarra',baj:'🎸 Bajo',vie:'🎺 Viento'};
 function myKind(){for(const i of myInsts()){const n=(INSTS[i]||'')+' '+i;if(brassId(i))return'vie';if(/tec|piano/i.test(n))return'pno';if(/baj/i.test(n))return'baj';if(/gui/i.test(n))return'gui'}return'pno'}
-const scKind=()=>KINDS[pref('sckind')]?S.sckind:myKind();
+const scKind=()=>KINDS[pref('sckind')]?S.sckind:(myBrass().length?'vie':myKind());
 const TRW={sax:9,tpt:2,tbb:2,tbn:0};
 const SCI={maj:[0,2,4,5,7,9,11],min:[0,2,3,5,7,8,10],pmaj:[0,2,4,7,9],pmin:[0,3,5,7,10]};
 const md=n=>((n%12)+12)%12;
@@ -124,8 +124,9 @@ function circleSVG(k){const ord=[0,7,2,9,4,11,6,1,8,3,10,5],MA=['C','G','D','A',
 function scaleWidget(c,o){o=o||{};const ks=keys(c),two=ks.fin&&ks.ini&&ks.fin!=ks.ini,which=two&&S.scWhich=='fin'?'fin':'ini',k=keyOf(c,which);
  const open=pref('scopen')=='1',pos=(pref('scpos')||'').split(',').map(Number);
  let st='';if(pos.length==2&&!isNaN(pos[0]))st=` style="left:${Math.max(4,Math.min(pos[0],(innerWidth||390)-90))}px;top:${Math.max(4,Math.min(pos[1],(innerHeight||800)-60))}px"`;
- if(!open)return`<button class="sctab" id="scw" data-act="scopen" aria-label="Mostrar la escala" title="Mostrar la escala"><span>🎡</span><b>${k?esc(kLabel(k)):'Escala'}</b><i>‹</i></button>`;
- let h=`<div class="scw${open?' open':''}" id="scw"${st}><div class="scw-h" title="Arrástrala para moverla"><span class="scw-g" aria-hidden="true">⠿</span><button class="scw-k" data-act="scopen" aria-expanded="${open}">🎡 ${k?esc(kLabel(k)):'Escala'}</button>${open?`<button class="scw-x" data-act="scopen" aria-label="Esconder a la orilla" title="Esconder a la orilla">›</button>`:''}</div>`;
+ const kind0=scKind(),T0=kind0=='vie'?(TRW[pInst()]||0):0,wk0=k?{r:md(k.r+T0),min:k.min,fl:flatFor(md(k.r+T0),k.min)}:null,lab=k?(T0?kLabel(wk0)+' ('+kLabel(k)+')':kLabel(k)):'Escala';
+ if(!open)return`<button class="sctab" id="scw" data-act="scopen" aria-label="Mostrar la escala" title="Mostrar la escala"><span>🎡</span><b>${esc(lab)}</b><i>‹</i></button>`;
+ let h=`<div class="scw${open?' open':''}" id="scw"${st}><div class="scw-h" title="Arrástrala para moverla"><span class="scw-g" aria-hidden="true">⠿</span><button class="scw-k" data-act="scopen" aria-expanded="${open}">🎡 ${esc(lab)}</button>${open?`<button class="scw-x" data-act="scopen" aria-label="Esconder a la orilla" title="Esconder a la orilla">›</button>`:''}</div>`;
  if(!open)return h+'</div>';
  if(!k)return h+`<div class="scw-b"><p class="note">Este canto no tiene tono. ${isLider()?'Ponle el tono en “Editar datos”.':'Pídele al líder que le ponga el tono.'}</p></div></div>`;
  const kind=scKind(),pent=pref('scpent')=='1',iv=pent?(k.min?SCI.pmin:SCI.pmaj):(k.min?SCI.min:SCI.maj);
@@ -133,21 +134,24 @@ function scaleWidget(c,o){o=o||{};const ks=keys(c),two=ks.fin&&ks.ini&&ks.fin!=k
  let T=0,wk=k;if(kind=='vie'){const pi=pInst();T=TRW[pi]||0;wk={r:md(k.r+T),min:k.min,fl:flatFor(md(k.r+T),k.min)}}
  const base=sel?{r:sel.r,iv:sel.iv}:{r:k.r,iv};const on=new Set(base.iv.map(x=>md(base.r+x))),root=md(base.r);
  S.scfl=k.fl;
- const chName=(r,q)=>nmN(r,k.fl)+q;
+ const chName=(r,q)=>T?nmN(r+T,wk.fl)+q:nmN(r,k.fl)+q;
+ const chLab=(r,q)=>T?`${esc(nmN(r+T,wk.fl)+q)}<small class="snd"> ${esc(nmN(r,k.fl)+q)}</small>`:esc(nmN(r,k.fl)+q);
+ const secLab=x=>{const p=parseCh(x);return p?chLab(p.r,p.q):esc(x)};
  const more=pref('scmore')=='1',rel={r:md(k.r+(k.min?3:9)),min:!k.min};rel.fl=flatFor(rel.r,rel.min);
  const notesK=[...base.iv].map(x=>md(base.r+x));
- h+=`<div class="scw-b"><p class="scw-t"><b>${esc(kLong(k))}</b> · <span title="Misma escala, mismas notas">relativa ${esc(kLong(rel))}</span>${pent?' · <i>pentatónica</i>':''}</p>`;
+ const wrel={r:md(rel.r+T),min:rel.min};wrel.fl=flatFor(wrel.r,wrel.min);
+ h+=`<div class="scw-b"><p class="scw-t">${T?`<b>${esc(kLong(wk))}</b> para ti · relativa ${esc(kLong(wrel))}<br><span class="note">El piano está en ${esc(kLong(k))}</span>`:`<b>${esc(kLong(k))}</b> · <span title="Misma escala, mismas notas">relativa ${esc(kLong(rel))}</span>`}${pent?' · <i>pentatónica</i>':''}</p>`;
  if(two)h+=`<div class="seg seg-sm"><button class="${which=='ini'?'on':''}" data-act="scwhich" data-v="ini">${esc(kLabel(keyOf(c,'ini')))}</button><button class="${which=='fin'?'on':''}" data-act="scwhich" data-v="fin">Luego ${esc(kLabel(keyOf(c,'fin')))}</button></div>`;
- if(sel)h+=`<p class="scw-t">Acorde <b style="color:#2f6fb3">${esc(chName(sel.r,sel.q))}</b> <button class="chip" data-act="scch" data-v="">✕</button></p>`;
+ if(sel)h+=`<p class="scw-t">Acorde <b style="color:#2f6fb3">${esc(chName(sel.r,sel.q))}</b>${T?` <span class="note">(el piano toca ${esc(nmN(sel.r,k.fl)+sel.q)})</span>`:''} <button class="chip" data-act="scch" data-v="">✕</button></p>`;
  if(kind=='vie'){const pi=pInst(),wn=notesK.map(p=>nmN(p+T,wk.fl));h+=`<p class="note">${esc(INSHORT[pi]||'')}${T?` lee en <b>${esc(kLabel(wk))}</b>`:''}:</p><div class="scnotes">${wn.map((n,j)=>`<span class="${j==0?'rt':''}${sel?' ch':''}">${esc(n)}</span>`).join('')}</div>`}
  else{h+=`<div class="scnotes">${notesK.map((p,j)=>`<span class="${j==0?'rt':''}${sel?' ch':''}">${esc(nmN(p,k.fl))}</span>`).join('')}</div>`+(kind=='pno'?pianoSVG(on,root,!!sel):fretSVG(kind=='baj'?[4,9,2,7]:[4,9,2,7,11,4],on,root,!!sel,kind=='baj'?'bajo':'guitarra'))}
- if(o.sec&&o.sec.length)h+=`<div class="chips">🎤 ${o.sec.map(x=>`<button class="chip${S.scCh==x?' on':''}" data-act="scch" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
+ if(o.sec&&o.sec.length)h+=`<div class="chips">🎤 ${o.sec.map(x=>`<button class="chip${S.scCh==x?' on':''}" data-act="scch" data-v="${esc(x)}">${secLab(x)}</button>`).join('')}</div>`;
  h+=`<button class="scw-m" data-act="scmore">${more?'Menos ▴':'Más ▾ (instrumento, acordes, círculo)'}</button>`;
  if(more){h+=`<div class="hscroll">${Object.entries(KINDS).map(([v,t])=>`<button class="chip${kind==v?' on':''}" data-act="sckind" data-v="${v}">${t}</button>`).join('')}</div>
  <div class="seg seg-sm"><button class="${pent?'':'on'}" data-act="scpent" data-v="0">Escala completa</button><button class="${pent?'on':''}" data-act="scpent" data-v="1">Pentatónica</button></div>
  ${kind=='vie'&&T?`<p class="note">Suena: ${notesK.map(p=>esc(nmN(p,k.fl))).join(' ')}</p>`:''}
  <p class="note">Rojo = nota principal. La relativa ${esc(kLong(rel))} usa las mismas notas${k.min?'; en menor muchas veces se toca A7 (V7) en vez de Am':''}.</p>
- <p class="scw-t">Acordes del tono <span class="note">(toca uno para ver sus notas)</span></p><div class="chips">${chs.map(x=>{const n=nmN(x.r,k.fl)+x.q;const v=(k.fl?NOTES_F:NOTES_S)[x.r]+x.q;return`<button class="chip${S.scCh==v?' on':''}" data-act="scch" data-v="${esc(v)}"><small>${x.ro}</small> ${esc(n)}</button>`}).join('')}</div>
+ <p class="scw-t">Acordes del tono <span class="note">(toca uno para ver sus notas${T?'; en gris, como lo toca el piano':''})</span></p><div class="chips">${chs.map(x=>{const n=nmN(x.r,k.fl)+x.q;const v=(k.fl?NOTES_F:NOTES_S)[x.r]+x.q;return`<button class="chip${S.scCh==v?' on':''}" data-act="scch" data-v="${esc(v)}"><small>${x.ro}</small> ${chLab(x.r,x.q)}</button>`}).join('')}</div>
  <details class="scw-cf"><summary><b>Círculo de quintas</b></summary>${circleSVG(k)}<p class="note">Rojo: el tono del canto. Naranja: su relativa. Amarillo: tonos vecinos que combinan.</p></details>
  ${o.fs?'':`<button class="b sm" data-act="scon" data-v="0">Quitar la escala de la pantalla</button>`}`}
  h+='</div></div>';
