@@ -82,11 +82,79 @@ function fsHTML(c,o){const bs=brassOf(c),part=lmode()=='part'&&bs,ids=o.ids||[],
  const nav=(dir,id,lab,cls)=>o.live?(o.dir?`<button class="b lnb ${cls}" data-act="${dir<0?'lvprev':'lvnext'}" aria-label="${lab}">${dir<0?'◀':'▶'}</button>`:'<span class="lnb"></span>'):`<button class="b lnb ${cls}" data-act="lgo" data-id="${id||''}"${id?'':' disabled'} aria-label="${lab}">${dir<0?'◀':'▶'}</button>`;
  return`<div class="fsv" data-cid="${c.id}" role="dialog" aria-label="Pantalla completa">
  <div class="fs-top"><button class="b fsx" data-act="fsx" aria-label="Salir de pantalla completa">✕</button><div class="fs-tt"><b>${esc(c.titulo)}</b><small>${k>=0?`Canto ${k+1} de ${ids.length} · `:''}${part?esc(INSHORT[i])+' · ':''}${esc(c.tono?'Tono '+c.tono:'')}${o.live?' · 🔴 En vivo':''}</small></div>
- <div class="fs-ctl">${bs?`<button class="chip" data-act="fsmode">${part?'🎸 Letra':'🎼 Partitura'}</button>`:''}${part?`<button class="chip" data-act="pcycle">${esc(INSHORT[i])}</button>`:''}${part&&(i=='tbn'||i=='tbb')?`<button class="chip" data-act="pinst" data-v="${i=='tbn'?'tbb':'tbn'}">${i=='tbn'?'Clave Fa':'En Sib'}</button>`:''}${!part?`<button class="chip${S.noCh?' on':''}" data-act="noch" aria-label="Acordes">${S.noCh?'🎤 Sin acordes':'🎸 Acordes'}</button>`:''}<button class="chip" data-act="lfs" data-v="-2" aria-label="Más chico">A−</button><button class="chip" data-act="lfs" data-v="2" aria-label="Más grande">A+</button></div></div>
+ <div class="fs-ctl">${bs?`<button class="chip" data-act="fsmode">${part?'🎸 Letra':'🎼 Partitura'}</button>`:''}${part?`<button class="chip" data-act="pcycle">${esc(INSHORT[i])}</button>`:''}${part&&(i=='tbn'||i=='tbb')?`<button class="chip" data-act="pinst" data-v="${i=='tbn'?'tbb':'tbn'}">${i=='tbn'?'Clave Fa':'En Sib'}</button>`:''}${!part?`<button class="chip${S.noCh?' on':''}" data-act="noch" aria-label="Acordes">${S.noCh?'🎤 Sin acordes':'🎸 Acordes'}</button>`:''}<button class="chip${pref('scon')!=='0'?' on':''}" data-act="scon" data-v="${pref('scon')!=='0'?'0':'1'}">🎡</button><button class="chip" data-act="lfs" data-v="-2" aria-label="Más chico">A−</button><button class="chip" data-act="lfs" data-v="2" aria-label="Más grande">A+</button></div></div>
  <div class="fs-body" style="--lfs:${S.lfs||18}px">${body}</div>
- <div class="fs-bot">${nav(-1,ids[k-1],'Canto anterior','')}<button class="fs-nx" data-act="fslist"><small>${S.fsList?'Toca para volver al canto':k>=0?'Sigue · toca para ver la lista':'Próximo'}</small><b>${S.fsList?'':nx?esc(nx.titulo):k>=0?'Es el último 🙌':'—'}</b>${nx2&&!S.fsList?`<small>luego: ${esc(nx2.titulo)}</small>`:''}</button>${nav(1,ids[k+1],'Siguiente canto','main')}</div></div>`}
+ <div class="fs-bot">${nav(-1,ids[k-1],'Canto anterior','')}<button class="fs-nx" data-act="fslist"><small>${S.fsList?'Toca para volver al canto':k>=0?'Sigue · toca para ver la lista':'Próximo'}</small><b>${S.fsList?'':nx?esc(nx.titulo):k>=0?'Es el último 🙌':'—'}</b>${nx2&&!S.fsList?`<small>luego: ${esc(nx2.titulo)}</small>`:''}</button>${nav(1,ids[k+1],'Siguiente canto','main')}</div>${pref('scon')!=='0'?scaleWidget(c,{fs:1,sec:o.sec}):''}</div>`}
 function fsReal(on){try{const d=document,el=d.documentElement;if(on){if(!d.fullscreenElement&&!d.webkitFullscreenElement){const f=el.requestFullscreen||el.webkitRequestFullscreen;if(f){const r=f.call(el);if(r&&r.catch)r.catch(()=>{})}}}else if(d.fullscreenElement||d.webkitFullscreenElement){const f=d.exitFullscreen||d.webkitExitFullscreen;if(f){const r=f.call(d);if(r&&r.catch)r.catch(()=>{})}}}catch(_){}}
 const fsBtn='<button class="chip fsb" data-act="fsgo">⛶ Pantalla completa</button>';
+// ---------- Escala, acordes y círculo de quintas (ventana flotante) ----------
+const KINDS={pno:'🎹 Piano',gui:'🎸 Guitarra',baj:'🎸 Bajo',vie:'🎺 Viento'};
+function myKind(){for(const i of myInsts()){const n=(INSTS[i]||'')+' '+i;if(brassId(i))return'vie';if(/tec|piano/i.test(n))return'pno';if(/baj/i.test(n))return'baj';if(/gui/i.test(n))return'gui'}return'pno'}
+const scKind=()=>KINDS[pref('sckind')]?S.sckind:myKind();
+const TRW={sax:9,tpt:2,tbb:2,tbn:0};
+const SCI={maj:[0,2,4,5,7,9,11],min:[0,2,3,5,7,8,10],pmaj:[0,2,4,7,9],pmin:[0,3,5,7,10]};
+const md=n=>((n%12)+12)%12;
+const nmN=(pc,fl)=>{const n=(fl?NOTES_F:NOTES_S)[md(pc)];return S.lat?LAT[n[0]]+(n[1]=='#'?'♯':n[1]=='b'?'♭':''):n.replace('#','♯').replace('b','♭')};
+const flatFor=(r,min)=>FLATK.has(NOTES_F[md(r)]+(min?'m':''));
+function keyOf(c,which){const ks=keys(c),k=/^([A-G][#b]?)(m?)/.exec((which=='fin'?ks.fin:ks.ini)||'');if(!k||NI[k[1]]==null)return null;const tr=(S.ltr&&S.ltr[c.id])||0,r=md(NI[k[1]]+tr),min=!!k[2];return{r,min,fl:flatFor(r,min)}}
+const kLabel=k=>nmN(k.r,k.fl)+(k.min?'m':'');
+const kLong=k=>nmN(k.r,k.fl)+(k.min?' menor':' mayor');
+function chordQ(q){q=q||'';return/^(maj7|M7|Δ)/.test(q)?[0,4,7,11]:/^m7b5|ø/.test(q)?[0,3,6,10]:/^m7/.test(q)?[0,3,7,10]:/^(m|min)(?!aj)/.test(q)?[0,3,7]:/^(dim|°)/.test(q)?[0,3,6]:/^aug|\+/.test(q)?[0,4,8]:/^sus2/.test(q)?[0,2,7]:/^sus/.test(q)?[0,5,7]:/7/.test(q)?[0,4,7,10]:[0,4,7]}
+function parseCh(s){const m=/^([A-G][#b]?)([^/\s]*)/.exec(String(s||'').trim());if(!m||NI[m[1]]==null)return null;return{r:NI[m[1]],q:m[2],iv:chordQ(m[2])}}
+function diat(k){const D=k.min?[[0,'m','i'],[2,'°','ii°'],[3,'','III'],[5,'m','iv'],[7,'m','v'],[7,'7','V7'],[8,'','VI'],[10,'','VII']]:[[0,'','I'],[2,'m','ii'],[4,'m','iii'],[5,'','IV'],[7,'','V'],[9,'m','vi'],[11,'°','vii°']];return D.map(([i,q,ro])=>({r:md(k.r+i),q,ro,iv:chordQ(q)}))}
+// dibujos
+function pianoSVG(on,root,ch){const W=14,ww=21,h=78,wh=[0,2,4,5,7,9,11],bl=[[1,0],[3,1],[6,3],[8,4],[10,5]];let s=`<svg viewBox="0 0 ${W*ww+2} ${h+16}" class="scd" role="img" aria-label="Teclado con la escala marcada">`;
+ const col=pc=>pc==root?'var(--red)':ch?'#2f6fb3':'#e3a521';
+ for(let o=0;o<2;o++)wh.forEach((pc,j)=>{const x=1+(o*7+j)*ww,hit=on.has(pc);s+=`<rect x="${x}" y="1" width="${ww}" height="${h}" rx="3" fill="${hit?col(pc):'#fff'}" stroke="#222"/>`;if(hit)s+=`<text x="${x+ww/2}" y="${h+13}" text-anchor="middle" class="scl">${nmN(pc,S.scfl)}</text>`});
+ for(let o=0;o<2;o++)bl.forEach(([pc,j])=>{const x=1+(o*7+j+1)*ww-7,hit=on.has(pc);s+=`<rect x="${x}" y="1" width="14" height="${h*.6}" rx="2" fill="${hit?col(pc):'#222'}" stroke="#111"/>${hit?`<circle cx="${x+7}" cy="${h*.6-8}" r="3" fill="#fff"/>`:''}`});
+ return s+'</svg>'}
+function fretSVG(tun,on,root,ch,label){const F=12,fw=24,sh=15,x0=26,n=tun.length,H=(n-1)*sh+30;let s=`<svg viewBox="0 0 ${x0+F*fw+8} ${H+12}" class="scd" role="img" aria-label="Diapasón de ${label} con la escala marcada">`;
+ for(let f=0;f<=F;f++)s+=`<line x1="${x0+f*fw}" y1="10" x2="${x0+f*fw}" y2="${10+(n-1)*sh}" stroke="#555" stroke-width="${f?1:4}"/>`;
+ [3,5,7,9,12].forEach(f=>s+=`<text x="${x0+(f-.5)*fw}" y="${H+8}" text-anchor="middle" class="scl">${f}</text>`);
+ const rev=tun.slice().reverse();rev.forEach((o,si)=>{const y=10+si*sh;s+=`<line x1="${x0}" y1="${y}" x2="${x0+F*fw}" y2="${y}" stroke="#777" stroke-width="${1+si*.35}"/><text x="4" y="${y+4}" class="scl">${nmN(o,false)}</text>`;
+  for(let f=0;f<=F;f++){const pc=md(o+f);if(!on.has(pc))continue;const x=f?x0+(f-.5)*fw:x0-8;s+=`<circle cx="${x}" cy="${y}" r="6.2" fill="${pc==root?'var(--red)':ch?'#2f6fb3':'#e3a521'}" stroke="#222" stroke-width=".6"/>`}});
+ return s+'</svg>'}
+const dispN=n=>{const m=/^([A-G])([#b]?)(.*)$/.exec(n);if(!m)return n;return(S.lat?LAT[m[1]]:m[1])+(m[2]=='#'?'♯':m[2]=='b'?'♭':'')+m[3]};
+function circleSVG(k){const ord=[0,7,2,9,4,11,6,1,8,3,10,5],MA=['C','G','D','A','E','B','F#','Db','Ab','Eb','Bb','F'],MI=['Am','Em','Bm','F#m','C#m','G#m','Ebm','Bbm','Fm','Cm','Gm','Dm'],R=104,c=110,rel=k.min?md(k.r+3):k.r,ix=ord.indexOf(rel);
+ const P=(a,r)=>[c+r*Math.sin(a),c-r*Math.cos(a)];const wedge=(i,r1,r2)=>{const a1=(i-.5)*Math.PI/6,a2=(i+.5)*Math.PI/6,[x1,y1]=P(a1,r2),[x2,y2]=P(a2,r2),[x3,y3]=P(a2,r1),[x4,y4]=P(a1,r1);return`M${x1} ${y1}A${r2} ${r2} 0 0 1 ${x2} ${y2}L${x3} ${y3}A${r1} ${r1} 0 0 0 ${x4} ${y4}Z`};
+ let s=`<svg viewBox="0 0 220 220" class="scc" role="img" aria-label="Círculo de quintas">`;
+ ord.forEach((pc,i)=>{const near=Math.min(md(i-ix),md(ix-i))<=1;[[0,R,70],[1,70,40]].forEach(([inner,r2,r1])=>{const me=i==ix&&(inner?k.min:!k.min);const [tx,ty]=P(i*Math.PI/6,(r1+r2)/2);
+  s+=`<path d="${wedge(i,r1,r2)}" fill="${me?'var(--red)':near?'#f6d77d':'var(--card)'}" stroke="var(--line)"/><text x="${tx.toFixed(1)}" y="${(ty+4).toFixed(1)}" text-anchor="middle" class="scn${me?' me':''}"${inner?' font-size="9"':''}>${dispN(inner?MI[i]:MA[i])}</text>`})});
+ return s+'</svg>'}
+function scaleWidget(c,o){o=o||{};const ks=keys(c),two=ks.fin&&ks.ini&&ks.fin!=ks.ini,which=two&&S.scWhich=='fin'?'fin':'ini',k=keyOf(c,which);
+ const open=pref('scopen')=='1',pos=(pref('scpos')||'').split(',').map(Number);
+ let st='';if(pos.length==2&&!isNaN(pos[0]))st=` style="left:${Math.max(4,Math.min(pos[0],(innerWidth||390)-90))}px;top:${Math.max(4,Math.min(pos[1],(innerHeight||800)-60))}px"`;
+ let h=`<div class="scw${open?' open':''}" id="scw"${st}><div class="scw-h" title="Arrástrala para moverla"><span class="scw-g" aria-hidden="true">⠿</span><button class="scw-k" data-act="scopen" aria-expanded="${open}">🎡 ${k?esc(kLabel(k)):'Escala'}</button>${open?`<button class="scw-x" data-act="scopen" aria-label="Hacer chica">–</button>`:''}</div>`;
+ if(!open)return h+'</div>';
+ if(!k)return h+`<div class="scw-b"><p class="note">Este canto no tiene tono. ${isLider()?'Ponle el tono en “Editar datos”.':'Pídele al líder que le ponga el tono.'}</p></div></div>`;
+ const kind=scKind(),pent=pref('scpent')=='1',iv=pent?(k.min?SCI.pmin:SCI.pmaj):(k.min?SCI.min:SCI.maj);
+ const chs=diat(k),sel=S.scCh?parseCh(S.scCh):null;
+ let T=0,wk=k;if(kind=='vie'){const pi=pInst();T=TRW[pi]||0;wk={r:md(k.r+T),min:k.min,fl:flatFor(md(k.r+T),k.min)}}
+ const base=sel?{r:sel.r,iv:sel.iv}:{r:k.r,iv};const on=new Set(base.iv.map(x=>md(base.r+x))),root=md(base.r);
+ S.scfl=k.fl;
+ const chName=(r,q)=>nmN(r,k.fl)+q;
+ h+=`<div class="scw-b">
+ <p class="scw-t"><b>${esc(kLong(k))}</b>${two?` <span class="note">(el canto cambia de tono)</span>`:''}</p>
+ ${two?`<div class="seg seg-sm"><button class="${which=='ini'?'on':''}" data-act="scwhich" data-v="ini">${esc(kLabel(keyOf(c,'ini')))}</button><button class="${which=='fin'?'on':''}" data-act="scwhich" data-v="fin">Después: ${esc(kLabel(keyOf(c,'fin')))}</button></div>`:''}
+ <div class="hscroll">${Object.entries(KINDS).map(([v,t])=>`<button class="chip${kind==v?' on':''}" data-act="sckind" data-v="${v}">${t}</button>`).join('')}</div>
+ <div class="seg seg-sm"><button class="${pent?'':'on'}" data-act="scpent" data-v="0">Escala completa</button><button class="${pent?'on':''}" data-act="scpent" data-v="1">Pentatónica (para improvisar)</button></div>`;
+ if(sel)h+=`<p class="scw-t">Notas del acorde <b style="color:#2f6fb3">${esc(chName(sel.r,sel.q))}</b> <button class="chip" data-act="scch" data-v="">Ver la escala</button></p>`;
+ const notesK=[...base.iv].map(x=>md(base.r+x));
+ if(kind=='vie'){const pi=pInst(),wn=notesK.map(p=>nmN(p+T,wk.fl));h+=`<p class="note">${T?`Tu instrumento (${esc(INSHORT[pi]||'')}) lee en <b>${esc(kLabel(wk))}</b>. Toca estas notas:`:`${esc(INSHORT[pi]||'')} lee como suena. Toca estas notas:`}</p><div class="scnotes">${wn.map((n,j)=>`<span class="${j==0?'rt':''}${sel?' ch':''}">${esc(n)}</span>`).join('')}</div>${T?`<p class="note">(Suena: ${notesK.map(p=>esc(nmN(p,k.fl))).join(' ')})</p>`:''}`}
+ else{h+=`<div class="scnotes">${notesK.map((p,j)=>`<span class="${j==0?'rt':''}${sel?' ch':''}">${esc(nmN(p,k.fl))}</span>`).join('')}</div>`;
+  h+=kind=='pno'?pianoSVG(on,root,!!sel):fretSVG(kind=='baj'?[4,9,2,7]:[4,9,2,7,11,4],on,root,!!sel,kind=='baj'?'bajo':'guitarra')}
+ h+=`<p class="note">Rojo = nota principal. ${sel?'Azul':'Amarillo'} = las demás.</p>`;
+ if(o.sec&&o.sec.length)h+=`<p class="scw-t">🎤 En esta parte suenan:</p><div class="chips">${o.sec.map(x=>`<button class="chip${S.scCh==x?' on':''}" data-act="scch" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
+ h+=`<p class="scw-t">Acordes del tono <span class="note">(toca uno para ver sus notas)</span></p><div class="chips">${chs.map(x=>{const n=nmN(x.r,k.fl)+x.q;const v=(k.fl?NOTES_F:NOTES_S)[x.r]+x.q;return`<button class="chip${S.scCh==v?' on':''}" data-act="scch" data-v="${esc(v)}"><small>${x.ro}</small> ${esc(n)}</button>`}).join('')}</div>
+ <details class="scw-cf"><summary><b>Círculo de quintas</b></summary>${circleSVG(k)}<p class="note">En rojo el tono del canto; en amarillo los tonos vecinos, que combinan con él.</p></details>
+ ${o.fs?'':`<button class="b sm" data-act="scon" data-v="0">Quitar la escala de la pantalla</button>`}</div></div>`;
+ return h}
+// arrastrar la ventana
+{let d=null;
+ document.addEventListener('pointerdown',e=>{const hd=e.target.closest('#scw .scw-h');if(!hd||e.target.closest('button'))return;const w=hd.parentElement,r=w.getBoundingClientRect();d={w,dx:e.clientX-r.left,dy:e.clientY-r.top};try{hd.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
+ document.addEventListener('pointermove',e=>{if(!d)return;if(!d.w.isConnected){d=null;return}const x=Math.max(0,Math.min(e.clientX-d.dx,innerWidth-60)),y=Math.max(0,Math.min(e.clientY-d.dy,innerHeight-44));d.w.style.left=x+'px';d.w.style.top=y+'px';d.x=x;d.y=y});
+ const end=()=>{if(d&&d.x!=null)setPref('scpos',Math.round(d.x)+','+Math.round(d.y));d=null};
+ document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end)}
 const pBtn=(id,t)=>`<button class="b pl" data-act="plink" data-id="${id}" data-t="${esc(t)}">🎼 ${esc(t)}</button>`;
 function pqResults(id){const q=normT(S.pq||'');if(!q)return'';const r=bsongs().filter(x=>normT(x.t).includes(q)).slice(0,8);return r.length?r.map(x=>pBtn(id,x.t)).join(''):'<p class="note">No encontré esa partitura.</p>'}
 function plinkUI(c){const cur=brassOf(c),sug=brassSug(c.titulo).filter(x=>x.t!=cur);
@@ -103,7 +171,7 @@ function partHTML(c,bs,live){
  const ch=(v,t)=>`<button class="chip${v==i||(tb&&(v=='tbn'||v=='tbb'))?' on':''}" data-act="pinst" data-v="${v}">${t}</button>`;
  return`<div class="hscroll">${ch('sax','🎷 Sax alto')}${ch('tpt','🎺 Trompeta')}${ch(i=='tbb'?'tbb':'tbn','🎺 Trombón')}</div>
  ${tb?`<div class="seg seg-sm"><button class="${i=='tbn'?'on':''}" data-act="pinst" data-v="tbn">Clave de Fa</button><button class="${i=='tbb'?'on':''}" data-act="pinst" data-v="tbb">En Sib (como trompeta)</button></div>`:''}
- <div class="hscroll lbar">${fsBtn}<button class="chip" data-act="lfs" data-v="-2" aria-label="Partitura más chica">A−</button><button class="chip" data-act="lfs" data-v="2" aria-label="Partitura más grande">A+</button><button class="chip${S.lat?' on':''}" data-act="lat">${S.lat?'Notas: Do Re Mi':'Notas: C D E'}</button>${live?'':`<button class="chip${S.as?' on':''}" data-act="autos">⏬ ${['Bajar sola','Lento','Medio','Rápido'][S.as||0]}</button>`}</div>
+ <div class="hscroll lbar">${fsBtn}<button class="chip${pref('scon')==='1'?' on':''}" data-act="scon" data-v="${pref('scon')==='1'?'0':'1'}">🎡 Escala</button><button class="chip" data-act="lfs" data-v="-2" aria-label="Partitura más chica">A−</button><button class="chip" data-act="lfs" data-v="2" aria-label="Partitura más grande">A+</button><button class="chip${S.lat?' on':''}" data-act="lat">${S.lat?'Notas: Do Re Mi':'Notas: C D E'}</button>${live?'':`<button class="chip${S.as?' on':''}" data-act="autos">⏬ ${['Bajar sola','Lento','Medio','Rápido'][S.as||0]}</button>`}</div>
  <article class="page psheet"><header><h3>${esc(r.t)}</h3><div class="meta"><span>${esc((N[i]||{}).name||'')}${de}</span><span>Tono: ${esc(r.tono)}</span>${r.bpm?`<span>♩ = ${r.bpm}</span>`:''}</div></header>${r.html}</article>
  ${live?'':`<div class="row"><button class="b" data-act="notas" data-t="${esc(bs)}">🎺 Practicar con digitación</button>${canLinkP()?`<button class="b" data-act="pchange" data-id="${c.id}">🔁 Cambiar partitura</button>`:''}</div>`}`}
 const MESES=['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
@@ -429,7 +497,8 @@ function vCanto(c){
  const LN=S.lnav&&S.listas.find(x=>x.id==S.lnav),ids=LN?(LN.cantos||[]).filter(id=>cById(id)):[],k=ids.indexOf(c.id);
  if(k>=0){const nx=ids[k+1]&&cById(ids[k+1]);h+=`<div class="lnav-sp"></div><div class="lnavb"><button class="b lnb" data-act="lgo" data-id="${ids[k-1]||''}"${k?'':' disabled'} aria-label="Canto anterior">◀</button><button class="lnav-t" data-act="lgo" data-id="${ids[k+1]||''}"${nx?'':' disabled'}><small>Canto ${k+1} de ${ids.length}</small><b>${nx?'Sigue: '+esc(nx.titulo):'Es el último 🙌'}</b></button><button class="b main lnb" data-act="lgo" data-id="${ids[k+1]||''}"${nx?'':' disabled'} aria-label="Siguiente canto">▶</button><button class="b lfsb" data-act="fsgo" aria-label="Pantalla completa">⛶</button></div>`}
  return h}
-function tabLetra(c){const has=!!(c.letra&&c.letra.trim()),bs=brassOf(c),seg=lmodeSeg(c,bs,false);
+function tabLetra(c){return tabLetra0(c)+(pref('scon')==='1'?scaleWidget(c,{}):'')}
+function tabLetra0(c){const has=!!(c.letra&&c.letra.trim()),bs=brassOf(c),seg=lmodeSeg(c,bs,false);
  if(seg&&lmode()=='part')return seg+partHTML(c,bs,false);
  if(!has)return seg+noPart(bs)+`<div class="empty"><p><b>Este canto todavía no tiene letra.</b></p>${canAddLetra(c)?`<p>Pégala como la tengas: con los acordes arriba de cada renglón (como viene en internet o WhatsApp) o entre corchetes.</p><button class="b main" data-act="ledl" data-id="${c.id}">＋ Agregar letra y acordes</button>`:'<p>Cuando alguien del equipo la agregue, aquí la verás con los acordes.</p>'}</div>`;
  return seg+noPart(bs)+letraCtl(c,true)+letraHTML(c,false)+`<p class="note" style="margin-top:14px">${c.letraPor?'Letra capturada por '+esc(c.letraPor)+'. ':''}${canLetra()?'':'¿Ves un error? Avísale a tu encargado o al líder.'}</p>`+(canLetra()?`<p><button class="b" data-act="ledl" data-id="${c.id}">✏️ Corregir letra</button></p>`:'')}
@@ -599,7 +668,7 @@ function lineHTML(line,tr,noCh,fl){const segs=[];const re=/\[([^\]]+)\]/g;let la
 function letraHTML(c,live){const bl=parseLetra(c.letra);if(!bl.length)return'';const tr=S.ltr[c.id]||0,fl=useFlat(c,tr),cur=live&&S.live&&S.live.canto==c.id?S.live.sec:-1;
  return`<div class="lyr" style="font-size:${S.lfs||18}px">${bl.map((b,k)=>`<div class="lb2${k===cur?' cur':''}" id="lb-${k}"${live&&isStaff()&&S.liveOn?` data-act="lsec" data-k="${k}"`:''}>${b.t?`<div class="lt">${esc(b.t)}</div>`:''}${b.lines.map(l=>lineHTML(l,tr,S.noCh,fl)).join('')}</div>`).join('')}</div>`}
 function letraCtl(c,auto){const tr=S.ltr[c.id]||0;const base=keys(c).ini;
- return`<div class="hscroll lbar">${fsBtn}<button class="chip" data-act="lfs" data-v="-2" aria-label="Letra más chica">A−</button><button class="chip" data-act="lfs" data-v="2" aria-label="Letra más grande">A+</button><button class="chip${S.noCh?' on':''}" data-act="noch">${S.noCh?'🎤 Solo letra':'🎸 Con acordes'}</button>${auto?`<button class="chip${S.as?' on':''}" data-act="autos">⏬ ${['Bajar sola','Lento','Medio','Rápido'][S.as||0]}</button>`:''}<button class="chip${S.lmore?' on':''}" data-act="lmore">⚙️ Más</button></div>
+ return`<div class="hscroll lbar">${fsBtn}<button class="chip${pref('scon')==='1'?' on':''}" data-act="scon" data-v="${pref('scon')==='1'?'0':'1'}">🎡 Escala</button><button class="chip" data-act="lfs" data-v="-2" aria-label="Letra más chica">A−</button><button class="chip" data-act="lfs" data-v="2" aria-label="Letra más grande">A+</button><button class="chip${S.noCh?' on':''}" data-act="noch">${S.noCh?'🎤 Solo letra':'🎸 Con acordes'}</button>${auto?`<button class="chip${S.as?' on':''}" data-act="autos">⏬ ${['Bajar sola','Lento','Medio','Rápido'][S.as||0]}</button>`:''}<button class="chip${S.lmore?' on':''}" data-act="lmore">⚙️ Más</button></div>
  ${S.lmore?`<div class="lctl"><span class="grp"><span class="note">Cambiar tono</span><button class="b sm" data-act="ltr" data-v="-1" aria-label="Bajar medio tono">−</button><b>${tr?(tr>0?'+':'')+tr:'0'}${base?` <small>${esc(fmtCh(base,tr,useFlat(c,tr)))}</small>`:''}</b><button class="b sm" data-act="ltr" data-v="1" aria-label="Subir medio tono">+</button></span><button class="chip${S.lat?' on':''}" data-act="lat">${S.lat?'Acordes: Do Re Mi':'Acordes: C D E'}</button></div>`:''}`}
 function vLetraEdit(){const E=S.edit.d,c=cById(E.id);
  return`<div class="card"><h2>Letra · ${esc(c?c.titulo:'')}</h2>
@@ -625,13 +694,15 @@ function vVivo(){const L=S.live&&S.live.activo?S.live:null,dir=isStaff();
   if(cs.length)h+=`<div class="hscroll">${cs.map((x,i)=>`<button class="chip${x.id==L.canto?' on':''}" data-act="lvsong" data-id="${x.id}">${i+1}. ${esc(x.titulo)}</button>`).join('')}</div>`;
   h+=`<details${S.lvq?' open':''}><summary class="lab">🔍 Mostrar otro canto</summary><input class="tin" id="lvq" type="search" placeholder="Nombre del canto" value="${esc(S.lvq||'')}" autocomplete="off"><div id="lvres">${lvResults()}</div></details>`}
  if(!c)return h+'<p class="note">Escogiendo canto…</p>';
- if(S.fs)return fsHTML(c,{ids:cs.map(x=>x.id),k,live:true,dir:dir&&S.liveOn});
+ const tr0=(S.ltr&&S.ltr[c.id])||0,kk=keyOf(c,'ini'),secCh=[...new Set(((bl[L.sec]||{}).lines||[]).join(' ').match(/\[[^\]]+\]/g)||[])].map(x=>{const p=parseCh(x.slice(1,-1));return p?((kk&&kk.fl)?NOTES_F:NOTES_S)[md(p.r+tr0)]+p.q:null}).filter(Boolean).filter((x,i,a)=>a.indexOf(x)==i);
+ if(S.fs)return fsHTML(c,{ids:cs.map(x=>x.id),k,live:true,dir:dir&&S.liveOn,sec:secCh});
  h+=`<div class="card hero"><div class="hrow"><div>${k>=0?`<small>${k+1} de ${cs.length}</small>`:''}<h2>${esc(c.titulo)}</h2><div class="cap">${esc(c.tono||'')}</div></div>${k>=0&&cs[k+1]?`<small class="note" style="text-align:right">Sigue:<br><b>${esc(cs[k+1].titulo)}</b></small>`:''}</div></div>`;
  const bs=brassOf(c),seg=lmodeSeg(c,bs,true);
  if(seg&&lmode()=='part')h+=seg+partHTML(c,bs,true);
  else h+=seg+noPart(bs)+letraCtl(c,false)+(bl.length?letraHTML(c,true):`<div class="empty">Este canto todavía no tiene letra.${canAddLetra(c)?`<br><br><button class="b main" data-act="ledl" data-id="${c.id}" data-back="vivo">＋ Agregar letra</button>`:''}</div>`);
  if(dir&&S.liveOn)h+=`<div class="row stickyb"><button class="b" data-act="lvprev">◀ Anterior</button><button class="b main" data-act="lvnext">Siguiente ▶</button></div><p class="note">Toca una parte de la letra para mostrarla a todos. “Siguiente” avanza parte por parte y luego al siguiente canto.</p>`;
  else if(dir)h+=`<p class="note">Estás viendo. Toca <b>🎛 Dirigir</b> para cambiar canto y parte.</p>`;
+ if(pref('scon')==='1')h+=scaleWidget(c,{sec:secCh});
  return h}
 async function setLive(d){try{await FB.set('envivo/actual',{...d,por:S.me.nombre,t:Date.now()})}catch(e){S.msg='No se pudo actualizar en vivo ('+(e.code||e)+'). ¿Publicaste las reglas nuevas?';render()}}
 function liveScroll(){if(S.tab!='vivo'||!S.live||S.liveOn||S.nofollow)return;const el=document.getElementById('lb-'+S.live.sec);if(el)el.scrollIntoView({behavior:'smooth',block:'center'})}
@@ -809,12 +880,18 @@ const act={
  tab:b=>{goTab(b.dataset.v);scrollTo(0,0)},
  msgx:()=>{S.msg=''},
  lplay:b=>{const L=S.listas.find(x=>x.id==b.dataset.id),ids=L?(L.cantos||[]).filter(id=>cById(id)):[];if(!ids.length)return;S.lnav=L.id;S.from=S.tab=='rep'?null:S.tab;S.tab='rep';S.canto=ids[0];S.ctab='letra';S.edit=null;S.as=0;S.evf=null;S.pick=null;scrollTo(0,0);S.toTabs=1},
+ scopen:()=>{setPref('scopen',pref('scopen')=='1'?'0':'1')},
+ scwhich:b=>{S.scWhich=b.dataset.v;S.scCh=null},
+ sckind:b=>{setPref('sckind',b.dataset.v)},
+ scpent:b=>{setPref('scpent',b.dataset.v);S.scCh=null},
+ scch:b=>{S.scCh=b.dataset.v||null},
+ scon:b=>{setPref('scon',b.dataset.v);if(b.dataset.v=='1')setPref('scopen','1')},
  fsgo:()=>{S.fs=true;S.fsList=false;fsReal(true)},
  fsx:()=>{S.fs=false;S.fsList=false;fsReal(false)},
  fslist:()=>{S.fsList=!S.fsList},
  fsmode:()=>{setPref('lmode',lmode()=='part'?'letra':'part')},
  pcycle:()=>{const o=['sax','tpt','tbn'],i=pInst(),j=o.indexOf(i=='tbb'?'tbn':i);setPref('pinst',o[(j+1)%3])},
- lgo:b=>{if(!b.dataset.id)return false;S.fsList=false;S.canto=b.dataset.id;S.as=0;S.evf=null;S.pick=null;S.plink=null;S.edit=null;if(S.ctab=='equipo'||S.ctab=='yo')S.ctab='letra';S.toTabs=1},
+ lgo:b=>{if(!b.dataset.id)return false;S.fsList=false;S.scCh=null;S.scWhich=null;S.canto=b.dataset.id;S.as=0;S.evf=null;S.pick=null;S.plink=null;S.edit=null;if(S.ctab=='equipo'||S.ctab=='yo')S.ctab='letra';S.toTabs=1},
  back:()=>{S.lnav=null;S.canto=null;S.edit=null;S.as=0;S.evf=null;if(S.from){S.tab=S.from;S.from=null}},
  cancel:()=>{S.edit=null;stopRec();if(S.back){S.tab=S.back;S.back=null}},
  canto:b=>{S.lnav=b.dataset.l||null;S.pick=null;S.from=S.tab=='rep'?null:S.tab;S.canto=b.dataset.id;S.tab='rep';S.edit=null;S.vinst=null;S.as=0;S.evf=null;scrollTo(0,0)},
@@ -1070,6 +1147,6 @@ if(window.FB)go();else{let done=false;const g=()=>{if(!done){done=true;go()}};ad
 
 // Deslizar a la izquierda/derecha para pasar de canto cuando se toca la lista
 {let tx=null,ty=null;
- addEventListener('touchstart',e=>{tx=null;if(!(S.fs||(S.lnav&&S.canto&&S.tab=='rep'))||e.touches.length!=1||e.target.closest('.hscroll,.mtx-wrap,input,textarea,.pickr,.seg,.fs-top,.fs-list'))return;tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+ addEventListener('touchstart',e=>{tx=null;if(!(S.fs||(S.lnav&&S.canto&&S.tab=='rep'))||e.touches.length!=1||e.target.closest('.hscroll,.mtx-wrap,input,textarea,.pickr,.seg,.fs-top,.fs-list,.scw'))return;tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
  addEventListener('touchend',e=>{if(tx==null)return;const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;tx=null;
   if(Math.abs(dx)>80&&Math.abs(dy)<60){const bs=document.querySelectorAll(S.fs?'.fsv .lnb':'.lnavb .lnb'),b=dx<0?bs[1]:bs[0];if(b&&!b.disabled)b.click()}},{passive:true})}

@@ -8,7 +8,7 @@ if(cfg&&cfg.apiKey&&!window.FB){
   const {initializeApp}=await import(B+'firebase-app.js');
   const A=await import(B+'firebase-auth.js');
   const F=await import(B+'firebase-firestore.js');
-  const app=initializeApp(cfg),auth=A.getAuth(app),db=F.getFirestore(app);
+  const app=initializeApp(cfg),auth=A.getAuth(app),db=(()=>{try{return F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){console.warn('sin caché local',e);return F.getFirestore(app)}})();
   // Espera a saber si ya hay sesión guardada; si no hay, entra anónimo (para grupos y registro).
   let anonOk=true;
   const first=new Promise(r=>{const u=A.onAuthStateChanged(auth,x=>{u();r(x)})});
