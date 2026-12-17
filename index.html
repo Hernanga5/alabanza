@@ -261,6 +261,19 @@ body[data-view=team] #menuBtn{display:none}
 .seg-sm{margin-top:-2px}.seg-sm button{min-height:36px;font-size:13px}
 .plist{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}.b.pl{text-align:left;width:100%}
 .lnav-sp{height:86px}
+body.fsopen{overflow:hidden}body.fsopen .bnav{display:none}
+.fsv{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;background:var(--bg);padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+.fs-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:6px 8px;border-bottom:2px solid var(--line);background:var(--card)}
+.fsx{flex:0 0 46px;min-height:46px;padding:0;font-size:20px}.fs-tt{flex:1;min-width:0;display:flex;flex-direction:column}.fs-tt b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fs-tt small{color:var(--mute);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fs-ctl{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch}.fs-ctl .chip{min-height:40px;white-space:nowrap}
+@media(max-width:700px){.fs-ctl{flex:1 0 100%}}
+.fs-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px 18px;overscroll-behavior:contain}
+.fs-body .fsheet{margin:0;padding:10px 6px 14px;max-width:none}.fs-lyr{max-width:1100px;margin:0 auto}
+.fs-bot{display:flex;gap:8px;align-items:stretch;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--card);border-top:2px solid var(--line)}
+.fs-bot .lnb{flex:0 0 72px;min-height:62px;font-size:28px;padding:0}.fs-bot .lnb[disabled]{opacity:.35}
+.fs-nx{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:center;border:0;background:none;color:var(--ink);font:inherit;cursor:pointer}.fs-nx b{font-size:17px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fs-nx small{color:var(--mute);font-weight:600;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fs-list{display:flex;flex-direction:column;gap:8px;max-width:700px;margin:0 auto}.fsl{display:flex;gap:12px;align-items:center;text-align:left;min-height:54px;font-size:17px}.fsl span{font-weight:800;color:var(--mute);min-width:24px}.fsl.on{border-color:var(--red);box-shadow:0 0 0 2px var(--red) inset}
+.fsb{font-weight:800}.lnavb .lfsb{flex:0 0 48px;min-height:60px;padding:0;font-size:22px}
 .lnavb{position:fixed;left:0;right:0;bottom:calc(66px + env(safe-area-inset-bottom));z-index:40;display:flex;gap:8px;align-items:stretch;padding:8px 10px;background:var(--card);border-top:2px solid var(--line);box-shadow:0 -4px 14px rgba(0,0,0,.12)}
 .lnavb .lnb{flex:0 0 64px;min-height:60px;font-size:26px;padding:0}.lnavb .lnb[disabled]{opacity:.35}
 .lnav-t{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;border:0;background:none;color:var(--ink);font:inherit;text-align:center;cursor:pointer}.lnav-t small{color:var(--mute);font-weight:700}.lnav-t b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -837,7 +850,7 @@ addEventListener('pagehide',()=>{if(G.code&&fbOk())FB.leave(G.code)});
 
 }
 </script>
-<script type="module" src="equipo25.js"></script>
+<script type="module" src="equipo26.js"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})</script>
 </body>
 </html>

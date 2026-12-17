@@ -68,7 +68,25 @@ function sheetW(){const el=document.getElementById('team');const cw=Math.min(980
 const noPart=bs=>!bs&&myBrass().length&&lmode()=='part'?'<p class="note">🎼 Este canto todavía no tiene partitura de metales.</p>':'';
 function lmodeSeg(c,bs,live){if(!(bs||(!live&&canLinkP())))return'';const m=lmode();
  return`<div class="seg"><button class="${m!='part'?'on':''}" data-act="lmode" data-v="letra">🎸 Letra y acordes</button><button class="${m=='part'?'on':''}" data-act="lmode" data-v="part">🎼 Partitura metales</button></div>`}
+
 const PC=new Map();
+function getSheet(bs,i,W){const k=[bs,i,W,S.lat?1:0].join('|');let r=PC.get(k);if(!r){r=window.ALAB&&ALAB.sheet?ALAB.sheet(bs,i,W,S.lat):null;if(r){if(PC.size>40)PC.clear();PC.set(k,r)}}return r}
+const INSHORT={sax:'🎷 Sax',tpt:'🎺 Trompeta',tbn:'🎺 Trombón',tbb:'🎺 Trombón Sib'};
+// ---------- Pantalla completa (letra o partitura) para tocar ----------
+function fsNav(c){const pick=L=>L&&(L.cantos||[]).includes(c.id)?L:null;const L=pick(S.lnav&&S.listas.find(x=>x.id==S.lnav))||pick(nextList());const ids=L?(L.cantos||[]).filter(id=>cById(id)):[];return{ids,k:ids.indexOf(c.id)}}
+function fsHTML(c,o){const bs=brassOf(c),part=lmode()=='part'&&bs,ids=o.ids||[],k=o.k??-1,nx=k>=0&&ids[k+1]?cById(ids[k+1]):null,nx2=k>=0&&ids[k+2]?cById(ids[k+2]):null,i=pInst(),bl=parseLetra(c.letra);
+ let body;
+ if(S.fsList)body=`<div class="fs-list"><h3>${o.live?'Lista en vivo':'Lista del servicio'}</h3>${ids.map((id,j)=>{const x=cById(id);const act=o.live?(o.dir?`data-act="lvsong" data-id="${id}"`:''):`data-act="lgo" data-id="${id}"`;return`<button class="b fsl${j==k?' on':''}" ${act}${o.live&&!o.dir?' disabled':''}><span>${j+1}</span>${esc(x.titulo)}</button>`}).join('')||'<p class="note">Este canto no está en una lista.</p>'}</div>`;
+ else if(part){const W=Math.round(Math.max(260,(Math.min(innerWidth||390,1600)-24)*18/(S.lfs||18))),r=getSheet(bs,i,W);body=r?`<article class="page psheet fsheet">${r.html}</article>`:'<div class="empty">No pude abrir la partitura.</div>'}
+ else body=bl.length?`<div class="fs-lyr">${letraHTML(c,!!o.live)}</div>`:'<div class="empty">Este canto todavía no tiene letra.</div>';
+ const nav=(dir,id,lab,cls)=>o.live?(o.dir?`<button class="b lnb ${cls}" data-act="${dir<0?'lvprev':'lvnext'}" aria-label="${lab}">${dir<0?'◀':'▶'}</button>`:'<span class="lnb"></span>'):`<button class="b lnb ${cls}" data-act="lgo" data-id="${id||''}"${id?'':' disabled'} aria-label="${lab}">${dir<0?'◀':'▶'}</button>`;
+ return`<div class="fsv" data-cid="${c.id}" role="dialog" aria-label="Pantalla completa">
+ <div class="fs-top"><button class="b fsx" data-act="fsx" aria-label="Salir de pantalla completa">✕</button><div class="fs-tt"><b>${esc(c.titulo)}</b><small>${k>=0?`Canto ${k+1} de ${ids.length} · `:''}${part?esc(INSHORT[i])+' · ':''}${esc(c.tono?'Tono '+c.tono:'')}${o.live?' · 🔴 En vivo':''}</small></div>
+ <div class="fs-ctl">${bs?`<button class="chip" data-act="fsmode">${part?'🎸 Letra':'🎼 Partitura'}</button>`:''}${part?`<button class="chip" data-act="pcycle">${esc(INSHORT[i])}</button>`:''}${part&&(i=='tbn'||i=='tbb')?`<button class="chip" data-act="pinst" data-v="${i=='tbn'?'tbb':'tbn'}">${i=='tbn'?'Clave Fa':'En Sib'}</button>`:''}${!part?`<button class="chip${S.noCh?' on':''}" data-act="noch" aria-label="Acordes">${S.noCh?'🎤 Sin acordes':'🎸 Acordes'}</button>`:''}<button class="chip" data-act="lfs" data-v="-2" aria-label="Más chico">A−</button><button class="chip" data-act="lfs" data-v="2" aria-label="Más grande">A+</button></div></div>
+ <div class="fs-body" style="--lfs:${S.lfs||18}px">${body}</div>
+ <div class="fs-bot">${nav(-1,ids[k-1],'Canto anterior','')}<button class="fs-nx" data-act="fslist"><small>${S.fsList?'Toca para volver al canto':k>=0?'Sigue · toca para ver la lista':'Próximo'}</small><b>${S.fsList?'':nx?esc(nx.titulo):k>=0?'Es el último 🙌':'—'}</b>${nx2&&!S.fsList?`<small>luego: ${esc(nx2.titulo)}</small>`:''}</button>${nav(1,ids[k+1],'Siguiente canto','main')}</div></div>`}
+function fsReal(on){try{const d=document,el=d.documentElement;if(on){if(!d.fullscreenElement&&!d.webkitFullscreenElement){const f=el.requestFullscreen||el.webkitRequestFullscreen;if(f){const r=f.call(el);if(r&&r.catch)r.catch(()=>{})}}}else if(d.fullscreenElement||d.webkitFullscreenElement){const f=d.exitFullscreen||d.webkitExitFullscreen;if(f){const r=f.call(d);if(r&&r.catch)r.catch(()=>{})}}}catch(_){}}
+const fsBtn='<button class="chip fsb" data-act="fsgo">⛶ Pantalla completa</button>';
 const pBtn=(id,t)=>`<button class="b pl" data-act="plink" data-id="${id}" data-t="${esc(t)}">🎼 ${esc(t)}</button>`;
 function pqResults(id){const q=normT(S.pq||'');if(!q)return'';const r=bsongs().filter(x=>normT(x.t).includes(q)).slice(0,8);return r.length?r.map(x=>pBtn(id,x.t)).join(''):'<p class="note">No encontré esa partitura.</p>'}
 function plinkUI(c){const cur=brassOf(c),sug=brassSug(c.titulo).filter(x=>x.t!=cur);
@@ -79,14 +97,13 @@ function partHTML(c,bs,live){
  if(!bs||(!live&&S.plink==c.id)){
   if(live)return'<div class="empty">Este canto todavía no tiene partitura de metales.</div>';
   return(bs?'':`<div class="empty"><p><b>Este canto todavía no tiene partitura de metales.</b></p>${canLinkP()?'':'<p>Si sabes cuál es, avísale a tu encargado para que la ponga.</p>'}</div>`)+(canLinkP()?plinkUI(c):'')}
- const i=pInst(),W=sheetW(),k=[bs,i,W,S.lat?1:0].join('|');let r=PC.get(k);
- if(!r){r=window.ALAB&&ALAB.sheet?ALAB.sheet(bs,i,W,S.lat):null;if(r){if(PC.size>40)PC.clear();PC.set(k,r)}}
+ const i=pInst(),r=getSheet(bs,i,sheetW());
  if(!r)return'<div class="empty">No pude abrir la partitura. Cierra la app y vuelve a entrar.</div>';
  const N=(window.ALAB&&ALAB.INST)||{},tb=i=='tbn'||i=='tbb',de=r.de?' · parte sacada '+({tpt:'de la trompeta',pno:'del piano'}[r.de]||'del sax'):'';
  const ch=(v,t)=>`<button class="chip${v==i||(tb&&(v=='tbn'||v=='tbb'))?' on':''}" data-act="pinst" data-v="${v}">${t}</button>`;
  return`<div class="hscroll">${ch('sax','🎷 Sax alto')}${ch('tpt','🎺 Trompeta')}${ch(i=='tbb'?'tbb':'tbn','🎺 Trombón')}</div>
  ${tb?`<div class="seg seg-sm"><button class="${i=='tbn'?'on':''}" data-act="pinst" data-v="tbn">Clave de Fa</button><button class="${i=='tbb'?'on':''}" data-act="pinst" data-v="tbb">En Sib (como trompeta)</button></div>`:''}
- <div class="hscroll lbar"><button class="chip" data-act="lfs" data-v="-2" aria-label="Partitura más chica">A−</button><button class="chip" data-act="lfs" data-v="2" aria-label="Partitura más grande">A+</button><button class="chip${S.lat?' on':''}" data-act="lat">${S.lat?'Notas: Do Re Mi':'Notas: C D E'}</button>${live?'':`<button class="chip${S.as?' on':''}" data-act="autos">⏬ ${['Bajar sola','Lento','Medio','Rápido'][S.as||0]}</button>`}</div>
+ <div class="hscroll lbar">${fsBtn}<button class="chip" data-act="lfs" data-v="-2" aria-label="Partitura más chica">A−</button><button class="chip" data-act="lfs" data-v="2" aria-label="Partitura más grande">A+</button><button class="chip${S.lat?' on':''}" data-act="lat">${S.lat?'Notas: Do Re Mi':'Notas: C D E'}</button>${live?'':`<button class="chip${S.as?' on':''}" data-act="autos">⏬ ${['Bajar sola','Lento','Medio','Rápido'][S.as||0]}</button>`}</div>
  <article class="page psheet"><header><h3>${esc(r.t)}</h3><div class="meta"><span>${esc((N[i]||{}).name||'')}${de}</span><span>Tono: ${esc(r.tono)}</span>${r.bpm?`<span>♩ = ${r.bpm}</span>`:''}</div></header>${r.html}</article>
  ${live?'':`<div class="row"><button class="b" data-act="notas" data-t="${esc(bs)}">🎺 Practicar con digitación</button>${canLinkP()?`<button class="b" data-act="pchange" data-id="${c.id}">🔁 Cambiar partitura</button>`:''}</div>`}`}
 const MESES=['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
@@ -139,9 +156,10 @@ function render(){
  if(S.msg)h+=`<div class="tmsg msgb" role="alert"><span>${esc(S.msg)}</span><button class="b sm" data-act="msgx" aria-label="Cerrar aviso">✕</button></div>`;
  if(S.live&&S.live.activo&&S.tab!='vivo')h+=`<button class="livebn" data-act="tab" data-v="vivo"><span class="dot"></span> En vivo: <b>${esc(cById(S.live.canto)?.titulo||'')}</b> — toca para seguir</button>`;
  try{h+=({hoy:vHoy,rep:vRep,vivo:vVivo,eq:vEq,yo:vYo}[S.tab]||vHoy)()}catch(e){console.error(e);h+='<p class="note">Error al mostrar: '+esc(e.message)+'</p>'}
- const y=scrollY,mw=document.querySelector('#team .mtx-wrap'),mx=mw?[mw.scrollLeft,mw.scrollTop]:null;root.innerHTML=h;scrollTo(0,y);const mw2=document.querySelector('#team .mtx-wrap');if(mw2&&mx){mw2.scrollLeft=mx[0];mw2.scrollTop=mx[1]}
+ const y=scrollY,mw=document.querySelector('#team .mtx-wrap'),mx=mw?[mw.scrollLeft,mw.scrollTop]:null,fb=document.querySelector('#team .fs-body'),fv=document.querySelector('#team .fsv'),fsy=fb?fb.scrollTop:0,fcid=fv?fv.dataset.cid+(S.fsList?'L':''):null;root.innerHTML=h;scrollTo(0,y);
+ {const fv2=document.querySelector('#team .fsv'),fb2=document.querySelector('#team .fs-body');document.body.classList.toggle('fsopen',!!fv2);if(fb2&&fv2&&fv2.dataset.cid+(S.fsList?'L':'')==fcid)fb2.scrollTop=fsy}const mw2=document.querySelector('#team .mtx-wrap');if(mw2&&mx){mw2.scrollLeft=mx[0];mw2.scrollTop=mx[1]}
  afterRender();
- wake(S.tab=='vivo'||(S.tab=='rep'&&!!S.canto&&S.ctab=='letra'&&!S.edit));
+ wake(!!S.fs||S.tab=='vivo'||(S.tab=='rep'&&!!S.canto&&S.ctab=='letra'&&!S.edit));
  if(S.as)asStart();
 }
 // Menú de abajo (lo pinta index.html; aquí solo se marca la sección y el punto rojo de En vivo)
@@ -149,7 +167,7 @@ function navSync(){const n=document.getElementById('bnav');if(!n)return;const v=
  const show={hoy:acct,rep:acct,vivo:acct,eq:acct&&isStaff(),metales:!acct||(brass&&!isStaff()),yo:true};
  n.querySelectorAll('[data-nav]').forEach(b=>{b.hidden=!show[b.dataset.nav]});
  const cur=v!='team'?'metales':S.canto&&S.from?S.from:S.tab;n.dataset.live=S.live&&S.live.activo?'1':'';n.querySelectorAll('[data-nav]').forEach(b=>b.setAttribute('aria-current',String(b.dataset.nav==cur)))}
-function goTab(t){const A={tab:'avance',avance:'avance',ens:'ensayo',ensayo:'ensayo',adm:'personas',personas:'personas',boletas:'boletas',ajustes:'ajustes'};if(A[t]){S.eq=A[t];t='eq'}if(t=='perfil')t='yo';S.yoEdit=false;S.yoBol=false;S.pick=null;
+function goTab(t){const A={tab:'avance',avance:'avance',ens:'ensayo',ensayo:'ensayo',adm:'personas',personas:'personas',boletas:'boletas',ajustes:'ajustes'};if(A[t]){S.eq=A[t];t='eq'}if(t=='perfil')t='yo';S.yoEdit=false;S.yoBol=false;S.pick=null;if(S.fs){S.fs=false;fsReal(false)}
  if(t!='vivo')S.liveOn=false;S.lnav=null;S.msg='';S.ie=null;S.il=false;S.back=null;S.from=null;S.tab=t;S.edit=null;S.canto=null;S.evf=null;S.bol=null;S.pf=null;S.as=0;stopRec()}
 window.TEAM={go(t){goTab(t);render();scrollTo(0,0)},sync:()=>navSync()};
 // Pantalla encendida mientras ves la letra o En vivo
@@ -394,6 +412,7 @@ function instGrid(c,ppl){
  <p class="note">Cada músico en su columna. Rojo = abajo de 60% en esa parte. ⚠ = errores sin corregir.</p>`}
 
 function vCanto(c){
+ if(S.fs){const n=fsNav(c);return fsHTML(c,n)}
  const me=S.me,myI=myInsts();
  const l=nextList(),inL=!!(l&&(l.cantos||[]).includes(c.id)),ppl=inL?plays(l):active();
  const mv=myVal(c.id),E=estOf(mv),nAd=S.adornos.filter(a=>a.canto==c.id&&a.listo).length;
@@ -408,7 +427,7 @@ function vCanto(c){
  <div class="ctabs" role="tablist">${T.map(([k,i,n])=>`<button role="tab" aria-selected="${S.ctab==k}" data-act="ctab" data-v="${k}"><span class="ti">${i}</span>${n}</button>`).join('')}</div>`;
  h+=({letra:()=>tabLetra(c),adornos:()=>tabAdornos(c,myI),yo:()=>tabYo(c),equipo:()=>tabEquipo(c,ppl)+evCard(c,ppl)}[S.ctab])();
  const LN=S.lnav&&S.listas.find(x=>x.id==S.lnav),ids=LN?(LN.cantos||[]).filter(id=>cById(id)):[],k=ids.indexOf(c.id);
- if(k>=0){const nx=ids[k+1]&&cById(ids[k+1]);h+=`<div class="lnav-sp"></div><div class="lnavb"><button class="b lnb" data-act="lgo" data-id="${ids[k-1]||''}"${k?'':' disabled'} aria-label="Canto anterior">◀</button><button class="lnav-t" data-act="lgo" data-id="${ids[k+1]||''}"${nx?'':' disabled'}><small>Canto ${k+1} de ${ids.length}</small><b>${nx?'Sigue: '+esc(nx.titulo):'Es el último 🙌'}</b></button><button class="b main lnb" data-act="lgo" data-id="${ids[k+1]||''}"${nx?'':' disabled'} aria-label="Siguiente canto">▶</button></div>`}
+ if(k>=0){const nx=ids[k+1]&&cById(ids[k+1]);h+=`<div class="lnav-sp"></div><div class="lnavb"><button class="b lnb" data-act="lgo" data-id="${ids[k-1]||''}"${k?'':' disabled'} aria-label="Canto anterior">◀</button><button class="lnav-t" data-act="lgo" data-id="${ids[k+1]||''}"${nx?'':' disabled'}><small>Canto ${k+1} de ${ids.length}</small><b>${nx?'Sigue: '+esc(nx.titulo):'Es el último 🙌'}</b></button><button class="b main lnb" data-act="lgo" data-id="${ids[k+1]||''}"${nx?'':' disabled'} aria-label="Siguiente canto">▶</button><button class="b lfsb" data-act="fsgo" aria-label="Pantalla completa">⛶</button></div>`}
  return h}
 function tabLetra(c){const has=!!(c.letra&&c.letra.trim()),bs=brassOf(c),seg=lmodeSeg(c,bs,false);
  if(seg&&lmode()=='part')return seg+partHTML(c,bs,false);
@@ -580,7 +599,7 @@ function lineHTML(line,tr,noCh,fl){const segs=[];const re=/\[([^\]]+)\]/g;let la
 function letraHTML(c,live){const bl=parseLetra(c.letra);if(!bl.length)return'';const tr=S.ltr[c.id]||0,fl=useFlat(c,tr),cur=live&&S.live&&S.live.canto==c.id?S.live.sec:-1;
  return`<div class="lyr" style="font-size:${S.lfs||18}px">${bl.map((b,k)=>`<div class="lb2${k===cur?' cur':''}" id="lb-${k}"${live&&isStaff()&&S.liveOn?` data-act="lsec" data-k="${k}"`:''}>${b.t?`<div class="lt">${esc(b.t)}</div>`:''}${b.lines.map(l=>lineHTML(l,tr,S.noCh,fl)).join('')}</div>`).join('')}</div>`}
 function letraCtl(c,auto){const tr=S.ltr[c.id]||0;const base=keys(c).ini;
- return`<div class="hscroll lbar"><button class="chip" data-act="lfs" data-v="-2" aria-label="Letra más chica">A−</button><button class="chip" data-act="lfs" data-v="2" aria-label="Letra más grande">A+</button><button class="chip${S.noCh?' on':''}" data-act="noch">${S.noCh?'🎤 Solo letra':'🎸 Con acordes'}</button>${auto?`<button class="chip${S.as?' on':''}" data-act="autos">⏬ ${['Bajar sola','Lento','Medio','Rápido'][S.as||0]}</button>`:''}<button class="chip${S.lmore?' on':''}" data-act="lmore">⚙️ Más</button></div>
+ return`<div class="hscroll lbar">${fsBtn}<button class="chip" data-act="lfs" data-v="-2" aria-label="Letra más chica">A−</button><button class="chip" data-act="lfs" data-v="2" aria-label="Letra más grande">A+</button><button class="chip${S.noCh?' on':''}" data-act="noch">${S.noCh?'🎤 Solo letra':'🎸 Con acordes'}</button>${auto?`<button class="chip${S.as?' on':''}" data-act="autos">⏬ ${['Bajar sola','Lento','Medio','Rápido'][S.as||0]}</button>`:''}<button class="chip${S.lmore?' on':''}" data-act="lmore">⚙️ Más</button></div>
  ${S.lmore?`<div class="lctl"><span class="grp"><span class="note">Cambiar tono</span><button class="b sm" data-act="ltr" data-v="-1" aria-label="Bajar medio tono">−</button><b>${tr?(tr>0?'+':'')+tr:'0'}${base?` <small>${esc(fmtCh(base,tr,useFlat(c,tr)))}</small>`:''}</b><button class="b sm" data-act="ltr" data-v="1" aria-label="Subir medio tono">+</button></span><button class="chip${S.lat?' on':''}" data-act="lat">${S.lat?'Acordes: Do Re Mi':'Acordes: C D E'}</button></div>`:''}`}
 function vLetraEdit(){const E=S.edit.d,c=cById(E.id);
  return`<div class="card"><h2>Letra · ${esc(c?c.titulo:'')}</h2>
@@ -606,6 +625,7 @@ function vVivo(){const L=S.live&&S.live.activo?S.live:null,dir=isStaff();
   if(cs.length)h+=`<div class="hscroll">${cs.map((x,i)=>`<button class="chip${x.id==L.canto?' on':''}" data-act="lvsong" data-id="${x.id}">${i+1}. ${esc(x.titulo)}</button>`).join('')}</div>`;
   h+=`<details${S.lvq?' open':''}><summary class="lab">🔍 Mostrar otro canto</summary><input class="tin" id="lvq" type="search" placeholder="Nombre del canto" value="${esc(S.lvq||'')}" autocomplete="off"><div id="lvres">${lvResults()}</div></details>`}
  if(!c)return h+'<p class="note">Escogiendo canto…</p>';
+ if(S.fs)return fsHTML(c,{ids:cs.map(x=>x.id),k,live:true,dir:dir&&S.liveOn});
  h+=`<div class="card hero"><div class="hrow"><div>${k>=0?`<small>${k+1} de ${cs.length}</small>`:''}<h2>${esc(c.titulo)}</h2><div class="cap">${esc(c.tono||'')}</div></div>${k>=0&&cs[k+1]?`<small class="note" style="text-align:right">Sigue:<br><b>${esc(cs[k+1].titulo)}</b></small>`:''}</div></div>`;
  const bs=brassOf(c),seg=lmodeSeg(c,bs,true);
  if(seg&&lmode()=='part')h+=seg+partHTML(c,bs,true);
@@ -754,7 +774,7 @@ const act={
  noch:()=>{S.noCh=!S.noCh},
  lvstart:async b=>{const l=S.listas.find(x=>x.id==b.dataset.l);S.liveOn=true;await setLive({activo:true,lista:l.id,canto:(l.cantos||[])[0]||null,sec:0})},
  lvthis:async b=>{const l=nextList();S.liveOn=true;S.msg='';S.tab='vivo';S.canto=null;await setLive({activo:true,lista:l&&(l.cantos||[]).includes(b.dataset.id)?l.id:null,canto:b.dataset.id,sec:0});scrollTo(0,0)},
- lvsong:async b=>{await setLive({...S.live,canto:b.dataset.id,sec:0});scrollTo(0,0)},
+ lvsong:async b=>{S.fsList=false;await setLive({...S.live,canto:b.dataset.id,sec:0});scrollTo(0,0)},
  lsec:async b=>{await setLive({...S.live,sec:+b.dataset.k})},
  lvnext:async()=>{const L=S.live,c=cById(L.canto),n=parseLetra(c&&c.letra).length;if(L.sec<n-1)return setLive({...L,sec:L.sec+1});const l=S.listas.find(x=>x.id==L.lista),cs=l?l.cantos||[]:[],k=cs.indexOf(L.canto);if(k>=0&&cs[k+1]){await setLive({...L,canto:cs[k+1],sec:0});scrollTo(0,0)}},
  lvprev:async()=>{const L=S.live;if(L.sec>0)return setLive({...L,sec:L.sec-1});const l=S.listas.find(x=>x.id==L.lista),cs=l?l.cantos||[]:[],k=cs.indexOf(L.canto);if(k>0){const pc=cById(cs[k-1]);await setLive({...L,canto:cs[k-1],sec:Math.max(0,parseLetra(pc&&pc.letra).length-1)})}},
@@ -789,7 +809,12 @@ const act={
  tab:b=>{goTab(b.dataset.v);scrollTo(0,0)},
  msgx:()=>{S.msg=''},
  lplay:b=>{const L=S.listas.find(x=>x.id==b.dataset.id),ids=L?(L.cantos||[]).filter(id=>cById(id)):[];if(!ids.length)return;S.lnav=L.id;S.from=S.tab=='rep'?null:S.tab;S.tab='rep';S.canto=ids[0];S.ctab='letra';S.edit=null;S.as=0;S.evf=null;S.pick=null;scrollTo(0,0);S.toTabs=1},
- lgo:b=>{if(!b.dataset.id)return false;S.canto=b.dataset.id;S.as=0;S.evf=null;S.pick=null;S.plink=null;S.edit=null;if(S.ctab=='equipo'||S.ctab=='yo')S.ctab='letra';S.toTabs=1},
+ fsgo:()=>{S.fs=true;S.fsList=false;fsReal(true)},
+ fsx:()=>{S.fs=false;S.fsList=false;fsReal(false)},
+ fslist:()=>{S.fsList=!S.fsList},
+ fsmode:()=>{setPref('lmode',lmode()=='part'?'letra':'part')},
+ pcycle:()=>{const o=['sax','tpt','tbn'],i=pInst(),j=o.indexOf(i=='tbb'?'tbn':i);setPref('pinst',o[(j+1)%3])},
+ lgo:b=>{if(!b.dataset.id)return false;S.fsList=false;S.canto=b.dataset.id;S.as=0;S.evf=null;S.pick=null;S.plink=null;S.edit=null;if(S.ctab=='equipo'||S.ctab=='yo')S.ctab='letra';S.toTabs=1},
  back:()=>{S.lnav=null;S.canto=null;S.edit=null;S.as=0;S.evf=null;if(S.from){S.tab=S.from;S.from=null}},
  cancel:()=>{S.edit=null;stopRec();if(S.back){S.tab=S.back;S.back=null}},
  canto:b=>{S.lnav=b.dataset.l||null;S.pick=null;S.from=S.tab=='rep'?null:S.tab;S.canto=b.dataset.id;S.tab='rep';S.edit=null;S.vinst=null;S.as=0;S.evf=null;scrollTo(0,0)},
@@ -1045,6 +1070,6 @@ if(window.FB)go();else{let done=false;const g=()=>{if(!done){done=true;go()}};ad
 
 // Deslizar a la izquierda/derecha para pasar de canto cuando se toca la lista
 {let tx=null,ty=null;
- addEventListener('touchstart',e=>{tx=null;if(!S.lnav||!S.canto||S.tab!='rep'||e.touches.length!=1||e.target.closest('.hscroll,.mtx-wrap,input,textarea,.pickr,.seg'))return;tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+ addEventListener('touchstart',e=>{tx=null;if(!(S.fs||(S.lnav&&S.canto&&S.tab=='rep'))||e.touches.length!=1||e.target.closest('.hscroll,.mtx-wrap,input,textarea,.pickr,.seg,.fs-top,.fs-list'))return;tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
  addEventListener('touchend',e=>{if(tx==null)return;const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;tx=null;
-  if(Math.abs(dx)>80&&Math.abs(dy)<60){const bs=document.querySelectorAll('.lnavb .lnb'),b=dx<0?bs[1]:bs[0];if(b&&!b.disabled)b.click()}},{passive:true})}
+  if(Math.abs(dx)>80&&Math.abs(dy)<60){const bs=document.querySelectorAll(S.fs?'.fsv .lnb':'.lnavb .lnb'),b=dx<0?bs[1]:bs[0];if(b&&!b.disabled)b.click()}},{passive:true})}
