@@ -257,6 +257,9 @@ body[data-view=team] #menuBtn{display:none}
 .addb{flex:0 0 auto!important;white-space:nowrap}
 .tcard{border-color:var(--ink)}
 .eqd{margin:-4px 0 10px}
+.psheet{padding:14px 8px 18px;margin:8px 0 12px}.psheet h3{font-size:19px}.psheet .meta{font-size:13px}
+.seg-sm{margin-top:-2px}.seg-sm button{min-height:36px;font-size:13px}
+.plist{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}.b.pl{text-align:left;width:100%}
 .msgb{display:flex;align-items:center;justify-content:space-between;gap:10px}.prog+.b{margin-top:12px}.pcts{align-items:center}.pcts .tag{font-size:14px;padding:8px 12px;border-radius:999px}
 .lbar{margin-bottom:6px}.lbar .chip{min-height:40px}
 .yo-h{display:flex;gap:14px;align-items:center}.yo-h h2{margin:0}.yo-h small{color:var(--mute);font-weight:600}
@@ -822,14 +825,15 @@ function afterLogin(){whoBar();
  if(fbOk())go();else addEventListener('fb-ready',go,{once:true})}
 $('outBtn').onclick=async()=>{if(!confirm('¿Cerrar sesión? Te volverá a pedir usuario y contraseña.'))return;if(G.code)leaveG();try{localStorage.removeItem('alab_pw');localStorage.removeItem('alab_me')}catch(_){}if(fbOk()&&(ME.pid||ME.google))await FB.logout();location.reload()};
 // Puente para el módulo del Equipo (equipo.js)
-window.ALAB={me:()=>ME,songs:()=>SONGS,esc,INST,setView,view:()=>view,
+window.ALAB={me:()=>ME,songs:()=>SONGS,esc,INST,setView,view:()=>view,inst:()=>inst,
+ sheet(t,i,W,es){const S=SONGS.find(x=>x.t==t);if(!S||!INST[i])return null;const nm=nameMode;nameMode=es?'es':'en';try{return{t:S.t,html:drawSong(S,i,W),tono:keyLabel((S.cks||0)+KOFF[i]),bpm:S.bpm||null,de:S.from&&S.from[i]||null}}finally{nameMode=nm}},
  goSong(t){const i=SONGS.findIndex(x=>x.t==t);if(i<0)return false;stop();song=i;part=999;shift=0;$('tr').value=0;setOrig();save();render();setView('prac');scrollTo({top:0,behavior:'smooth'});return true}};
 dispatchEvent(new Event('alab-ready'));
 addEventListener('pagehide',()=>{if(G.code&&fbOk())FB.leave(G.code)});
 
 }
 </script>
-<script type="module" src="equipo23.js"></script>
+<script type="module" src="equipo24.js"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})</script>
 </body>
 </html>

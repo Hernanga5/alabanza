@@ -72,9 +72,9 @@ service cloud.firestore {
         && request.resource.data.titulo is string
         && request.resource.data.titulo.size() > 0
         && request.resource.data.titulo.size() < 150;
-      // Encargados corrigen la letra con acordes
+      // Encargados corrigen la letra con acordes y le ponen su partitura de metales
       allow update: if staff()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['letra', 'letraPor', 'act']);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['letra', 'letraPor', 'act', 'notas']);
       // Cualquiera puede ponerle la letra a un canto que todavía no la tiene
       allow update: if member() && resource.data.get('letra', '') == ''
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['letra', 'letraPor', 'act']);

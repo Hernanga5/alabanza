@@ -44,6 +44,51 @@ function markOf(pid,cid,i){const a=S.av[pid];const v=a&&a.mt&&a.mt[cid]&&a.mt[ci
 function markPct(pid,cid){const a=S.av[pid],o=a&&a.mt&&a.mt[cid];if(o){const v=Object.values(o).filter(x=>typeof x=='number');if(v.length)return avg(v)}const c=cById(cid);if(c&&c.m){const v=Object.keys(c.m).filter(k=>k.split(':')[0]==pid).map(k=>c.m[k]).filter(x=>typeof x=='number');if(v.length)return avg(v)}return null}
 function effPct(pid,cid){const o=okPct(pid,cid);if(o!=null)return o;const m=markPct(pid,cid);return m!=null?m:yoPct(pid,cid)}
 // ---------- Caritas: la forma fácil de decir cómo vas ----------
+// ---------- Partituras de metales (las mismas de la pestaña Metales) ----------
+const BR={sax:'sax',tpt:'tpt',tbn:'tbn'};
+const brassId=i=>BR[i]||(/sax/i.test(INSTS[i]||'')?'sax':/trompet/i.test(INSTS[i]||'')?'tpt':/tromb/i.test(INSTS[i]||'')?'tbn':null);
+const myBrass=()=>[...new Set(myInsts().map(brassId).filter(Boolean))];
+const bsongs=()=>window.ALAB&&ALAB.songs?ALAB.songs()||[]:[];
+const normT=t=>norm(String(t||'').replace(/\([^)]*\)/g,' ')).replace(/\//g,' ').replace(/\s+/g,' ').trim();
+let BIDX=null,BSET=null,BLEN=-1;
+const bkey=t=>normT(t).replace(/^(el|la|los|las|un|una) /,'');
+// mismo nombre = misma partitura; si hay dos versiones con el mismo nombre no se escoge sola (la pone el líder)
+function bIndex(){const ss=bsongs();if(!BIDX||BLEN!=ss.length){BIDX=new Map();BSET=new Set();ss.forEach(x=>{BSET.add(x.t);const k=bkey(x.t);if(k)BIDX.set(k,BIDX.has(k)?null:x.t)});BLEN=ss.length}return BIDX}
+function brassOf(c){if(!c||c.notas==='-')return null;const ix=bIndex();if(c.notas&&BSET.has(c.notas))return c.notas;return ix.get(bkey(c.titulo))||null}
+const STOPW=new Set('de el la los las en que mi tu es al del con por para oh un una se me te su lo yo hay ya mas muy and the'.split(' '));
+const wds=t=>normT(t).split(' ').filter(w=>w.length>=4&&!STOPW.has(w));
+function brassSug(t){const a=new Set(wds(t));if(!a.size)return[];return bsongs().map(x=>{const b=wds(x.t),n=b.filter(w=>a.has(w)).length;return{x,n:n?n/Math.sqrt(a.size*Math.max(1,b.length)):0}}).filter(o=>o.n>0).sort((p,q)=>q.n-p.n).slice(0,4).map(o=>o.x)}
+const canLinkP=()=>isStaff();
+const pkey=k=>'alab_'+k+'_'+((S.me&&S.me.pid)||'x');
+function pref(k){if(S[k]==null){try{S[k]=localStorage.getItem(pkey(k))||''}catch(_){S[k]=''}}return S[k]}
+function setPref(k,v){S[k]=v;try{localStorage.setItem(pkey(k),v)}catch(_){}}
+const lmode=()=>pref('lmode')||(myBrass().length?'part':'letra');
+function pInst(){const ok=['sax','tpt','tbn','tbb'];if(ok.includes(pref('pinst')))return S.pinst;const g=window.ALAB&&ALAB.inst?ALAB.inst():null;let i=myBrass()[0]||(ok.includes(g)?g:'tpt');if(i=='tbn'&&g=='tbb')i='tbb';return i}
+function sheetW(){const el=document.getElementById('team');const cw=Math.min(980,(el&&el.clientWidth)||Math.min(innerWidth||390,980))-30;return Math.round(Math.max(240,cw*18/(S.lfs||18)))}
+const noPart=bs=>!bs&&myBrass().length&&lmode()=='part'?'<p class="note">🎼 Este canto todavía no tiene partitura de metales.</p>':'';
+function lmodeSeg(c,bs,live){if(!(bs||(!live&&canLinkP())))return'';const m=lmode();
+ return`<div class="seg"><button class="${m!='part'?'on':''}" data-act="lmode" data-v="letra">🎸 Letra y acordes</button><button class="${m=='part'?'on':''}" data-act="lmode" data-v="part">🎼 Partitura metales</button></div>`}
+const PC=new Map();
+const pBtn=(id,t)=>`<button class="b pl" data-act="plink" data-id="${id}" data-t="${esc(t)}">🎼 ${esc(t)}</button>`;
+function pqResults(id){const q=normT(S.pq||'');if(!q)return'';const r=bsongs().filter(x=>normT(x.t).includes(q)).slice(0,8);return r.length?r.map(x=>pBtn(id,x.t)).join(''):'<p class="note">No encontré esa partitura.</p>'}
+function plinkUI(c){const cur=brassOf(c),sug=brassSug(c.titulo).filter(x=>x.t!=cur);
+ return`<div class="card"><h3>🎼 ¿Cuál partitura de metales es?</h3>${sug.length?`<p class="note">Se parecen por el nombre:</p><div class="plist">${sug.map(x=>pBtn(c.id,x.t)).join('')}</div>`:''}
+ <label class="lab">Buscar en las partituras de metales<input class="tin" id="pq" data-id="${c.id}" type="search" placeholder="🔍 Nombre del canto" value="${esc(S.pq||'')}" autocomplete="off"></label><div id="pqres" class="plist">${pqResults(c.id)}</div>
+ ${cur||S.plink==c.id?`<div class="row">${cur?`<button class="b" data-act="plink" data-id="${c.id}" data-t="-">Quitar la partitura</button>`:''}${S.plink==c.id?'<button class="b" data-act="pchangex">Cancelar</button>':''}</div>`:''}</div>`}
+function partHTML(c,bs,live){
+ if(!bs||(!live&&S.plink==c.id)){
+  if(live)return'<div class="empty">Este canto todavía no tiene partitura de metales.</div>';
+  return(bs?'':`<div class="empty"><p><b>Este canto todavía no tiene partitura de metales.</b></p>${canLinkP()?'':'<p>Si sabes cuál es, avísale a tu encargado para que la ponga.</p>'}</div>`)+(canLinkP()?plinkUI(c):'')}
+ const i=pInst(),W=sheetW(),k=[bs,i,W,S.lat?1:0].join('|');let r=PC.get(k);
+ if(!r){r=window.ALAB&&ALAB.sheet?ALAB.sheet(bs,i,W,S.lat):null;if(r){if(PC.size>40)PC.clear();PC.set(k,r)}}
+ if(!r)return'<div class="empty">No pude abrir la partitura. Cierra la app y vuelve a entrar.</div>';
+ const N=(window.ALAB&&ALAB.INST)||{},tb=i=='tbn'||i=='tbb',de=r.de?' · parte sacada '+({tpt:'de la trompeta',pno:'del piano'}[r.de]||'del sax'):'';
+ const ch=(v,t)=>`<button class="chip${v==i||(tb&&(v=='tbn'||v=='tbb'))?' on':''}" data-act="pinst" data-v="${v}">${t}</button>`;
+ return`<div class="hscroll">${ch('sax','🎷 Sax alto')}${ch('tpt','🎺 Trompeta')}${ch(i=='tbb'?'tbb':'tbn','🎺 Trombón')}</div>
+ ${tb?`<div class="seg seg-sm"><button class="${i=='tbn'?'on':''}" data-act="pinst" data-v="tbn">Clave de Fa</button><button class="${i=='tbb'?'on':''}" data-act="pinst" data-v="tbb">En Sib (como trompeta)</button></div>`:''}
+ <div class="hscroll lbar"><button class="chip" data-act="lfs" data-v="-2" aria-label="Partitura más chica">A−</button><button class="chip" data-act="lfs" data-v="2" aria-label="Partitura más grande">A+</button><button class="chip${S.lat?' on':''}" data-act="lat">${S.lat?'Notas: Do Re Mi':'Notas: C D E'}</button>${live?'':`<button class="chip${S.as?' on':''}" data-act="autos">⏬ ${['Bajar sola','Lento','Medio','Rápido'][S.as||0]}</button>`}</div>
+ <article class="page psheet"><header><h3>${esc(r.t)}</h3><div class="meta"><span>${esc((N[i]||{}).name||'')}${de}</span><span>Tono: ${esc(r.tono)}</span>${r.bpm?`<span>♩ = ${r.bpm}</span>`:''}</div></header>${r.html}</article>
+ ${live?'':`<div class="row"><button class="b" data-act="notas" data-t="${esc(bs)}">🎺 Practicar con digitación</button>${canLinkP()?`<button class="b" data-act="pchange" data-id="${c.id}">🔁 Cambiar partitura</button>`:''}</div>`}`}
 const MESES=['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
 const EST=[{v:100,e:'🔥',t:'Me la sé',k:'a'},{v:80,e:'😃',t:'Casi',k:'b'},{v:50,e:'🙂',t:'Más o menos',k:'c'},{v:0,e:'😟',t:'No me la sé',k:'d'}];
 const EST0={v:null,e:'❔',t:'Sin marcar',k:'n'};
@@ -100,7 +145,7 @@ function render(){
  if(S.as)asStart();
 }
 // Menú de abajo (lo pinta index.html; aquí solo se marca la sección y el punto rojo de En vivo)
-function navSync(){const n=document.getElementById('bnav');if(!n)return;const v=window.ALAB&&ALAB.view&&ALAB.view(),acct=hasAcct(),brass=myInsts().some(i=>['sax','tpt','tbn'].includes(i));
+function navSync(){const n=document.getElementById('bnav');if(!n)return;const v=window.ALAB&&ALAB.view&&ALAB.view(),acct=hasAcct(),brass=myBrass().length>0;
  const show={hoy:acct,rep:acct,vivo:acct,eq:acct&&isStaff(),metales:!acct||(brass&&!isStaff()),yo:true};
  n.querySelectorAll('[data-nav]').forEach(b=>{b.hidden=!show[b.dataset.nav]});
  const cur=v!='team'?'metales':S.canto&&S.from?S.from:S.tab;n.dataset.live=S.live&&S.live.activo?'1':'';n.querySelectorAll('[data-nav]').forEach(b=>b.setAttribute('aria-current',String(b.dataset.nav==cur)))}
@@ -121,7 +166,7 @@ function asStart(){if(!asRAF){asLast=0;asAcc=0;asRAF=requestAnimationFrame(asLoo
 // Fila de canto: nombre + carita (tocar la carita abre las 4 opciones ahí mismo)
 function songRow(c,num,opt){opt=opt||{};const me=S.me,mv=myVal(c.id),E=estOf(mv),open=S.pick==c.id,nAd=S.adornos.filter(a=>a.canto==c.id&&a.listo).length;
  const team=opt.team?ready(c.id,opt.ppl||active()).avg:null;
- const sub=[c.tono&&('Tono '+esc(c.tono)),c.letra&&'📖 Letra',nAd&&('🎧 '+nAd),opt.team&&team!=null&&`👥 Equipo ${team}%`].filter(Boolean).join(' · ');
+ const sub=[c.tono&&('Tono '+esc(c.tono)),c.letra&&'📖 Letra',myBrass().length&&brassOf(c)&&'🎼 Partitura',nAd&&('🎧 '+nAd),opt.team&&team!=null&&`👥 Equipo ${team}%`].filter(Boolean).join(' · ');
  return`<div class="srw${open?' open':''}"><button class="srm" data-act="canto" data-id="${c.id}">${num?`<span class="sno">${num}</span>`:''}<span class="stx"><b>${esc(c.titulo)}</b>${sub?`<small>${sub}</small>`:''}</span></button>${me.pid?`<button class="est e-${E.k}" data-act="pick" data-id="${c.id}" aria-expanded="${open}" aria-label="Cómo vas con ${esc(c.titulo)}: ${E.t}"><span class="ee">${E.e}</span><span class="et">${E.t}</span></button>`:''}${open?pickBox(c.id,E,mv):''}</div>`}
 function pickBox(cid,E,mv){return`<div class="pickr"><p>¿Cómo vas con este canto?</p><div class="pk4">${EST.map(x=>`<button class="pkb e-${x.k}${mv!=null&&E.v===x.v?' on':''}" data-act="setme" data-id="${cid}" data-v="${x.v}"><span class="ee">${x.e}</span>${x.t}</button>`).join('')}</div></div>`}
 function tutoCard(){try{if(localStorage.getItem('alab_tuto2'))return''}catch(_){}
@@ -282,9 +327,10 @@ function vRep(){
  if(S.rf=='next')cs=cs.filter(c=>inL.has(c.id));
  if(S.rf=='falta'&&me.pid)cs=cs.filter(c=>(myVal(c.id)??0)<80);
  if(S.rf=='letra')cs=cs.filter(c=>c.letra);
+ if(S.rf=='part')cs=cs.filter(c=>brassOf(c));
  if(S.rf=='alabanza'||S.rf=='adoracion')cs=cs.filter(c=>(c.tipo||'alabanza')==S.rf);
  cs.sort((a,b)=>(a.orden??9999)-(b.orden??9999)||a.titulo.localeCompare(b.titulo,'es'));
- const F=[['all','Todos'],['next','⭐ Este domingo'],...(me.pid?[['falta','😟 Me faltan']]:[]),['letra','📖 Con letra'],['alabanza','🎉 Alabanzas'],['adoracion','🙏 Adoraciones']];
+ const F=[['all','Todos'],['next','⭐ Este domingo'],...(me.pid?[['falta','😟 Me faltan']]:[]),['letra','📖 Con letra'],...(myBrass().length?[['part','🎼 Con partitura']]:[]),['alabanza','🎉 Alabanzas'],['adoracion','🙏 Adoraciones']];
  let h=seg+`<div class="rbar"><input class="tin" id="rq" type="search" placeholder="🔍 Busca un canto" value="${esc(S.q)}">${hasAcct()?'<button class="b main addb" data-act="cnew">＋ Agregar</button>':''}</div>
  <div class="hscroll">${F.map(([k,n])=>`<button class="chip${S.rf==k?' on':''}" data-act="rf" data-v="${k}">${n}</button>`).join('')}</div>`;
  if(isAdmin()&&S.cantos.filter(c=>c.num).length<138)h+=`<div class="card"><b>Repertorio del ministerio (138 cantos)</b><p class="note">Carga las 85 alabanzas y 53 adoraciones con su tono. Los que ya existan no se duplican.</p><button class="b main" data-act="importar">Cargar repertorio</button></div>`;
@@ -347,7 +393,7 @@ function instGrid(c,ppl){
  <p class="note">Cada músico en su columna. Rojo = abajo de 60% en esa parte. ⚠ = errores sin corregir.</p>`}
 
 function vCanto(c){
- const me=S.me,myI=myInsts(),songs=window.ALAB?ALAB.songs():[],hasN=c.notas&&songs.some(s=>s.t==c.notas);
+ const me=S.me,myI=myInsts();
  const l=nextList(),inL=!!(l&&(l.cantos||[]).includes(c.id)),ppl=inL?plays(l):active();
  const mv=myVal(c.id),E=estOf(mv),nAd=S.adornos.filter(a=>a.canto==c.id&&a.listo).length;
  if(S.evf&&S.evf.canto==c.id)S.ctab=S.evf.auto?'yo':'equipo';
@@ -357,13 +403,14 @@ function vCanto(c){
  <div class="card hero chero"><h2>${esc(c.titulo)}</h2><div class="cap">${[c.tono&&'Tono '+esc(c.tono),c.autor&&esc(c.autor),c.tipo=='adoracion'?'Adoración':'Alabanza'].filter(Boolean).join(' · ')}</div>
  <div class="pcts">${inL?'<span class="tag">⭐ Este domingo</span>':''}${me.pid?`<button class="est e-${E.k}" data-act="ctab" data-v="yo" aria-label="Cómo voy: ${E.t}"><span class="ee">${E.e}</span><span class="et">${E.t}</span></button>`:''}${isStaff()?`<span class="pill" style="background:color-mix(in srgb,${pctC(ready(c.id,ppl).avg)} 18%,transparent);color:${pctC(ready(c.id,ppl).avg)}">👥 Equipo ${ready(c.id,ppl).avg??'—'}%</span>`:''}</div>
  ${c.nota?`<p class="lnota">📣 ${esc(c.nota)}</p>`:''}${c.por&&!c.num?`<p class="note">Agregado por ${esc(c.por)}</p>`:''}
- ${c.ref||hasN||isStaff()?`<div class="hscroll acts">${c.ref?`<a class="chip lnk" href="${esc(c.ref)}" target="_blank" rel="noopener">▶ Escuchar</a>`:''}${hasN?`<button class="chip" data-act="notas" data-t="${esc(c.notas)}">🎺 Notas de metales</button>`:''}${isStaff()?`<button class="chip" data-act="lvthis" data-id="${c.id}">📺 Mostrar en vivo</button>`:''}${isLider()?`<button class="chip" data-act="cedit" data-id="${c.id}">✏️ Editar datos</button>`:''}</div>`:''}</div>
+ ${c.ref||isStaff()?`<div class="hscroll acts">${c.ref?`<a class="chip lnk" href="${esc(c.ref)}" target="_blank" rel="noopener">▶ Escuchar</a>`:''}${isStaff()?`<button class="chip" data-act="lvthis" data-id="${c.id}">📺 Mostrar en vivo</button>`:''}${isLider()?`<button class="chip" data-act="cedit" data-id="${c.id}">✏️ Editar datos</button>`:''}</div>`:''}</div>
  <div class="ctabs" role="tablist">${T.map(([k,i,n])=>`<button role="tab" aria-selected="${S.ctab==k}" data-act="ctab" data-v="${k}"><span class="ti">${i}</span>${n}</button>`).join('')}</div>`;
  h+=({letra:()=>tabLetra(c),adornos:()=>tabAdornos(c,myI),yo:()=>tabYo(c),equipo:()=>tabEquipo(c,ppl)+evCard(c,ppl)}[S.ctab])();
  return h}
-function tabLetra(c){const has=!!(c.letra&&c.letra.trim());
- if(!has)return`<div class="empty"><p><b>Este canto todavía no tiene letra.</b></p>${canAddLetra(c)?`<p>Pégala como la tengas: con los acordes arriba de cada renglón (como viene en internet o WhatsApp) o entre corchetes.</p><button class="b main" data-act="ledl" data-id="${c.id}">＋ Agregar letra y acordes</button>`:'<p>Cuando alguien del equipo la agregue, aquí la verás con los acordes.</p>'}</div>`;
- return letraCtl(c,true)+letraHTML(c,false)+`<p class="note" style="margin-top:14px">${c.letraPor?'Letra capturada por '+esc(c.letraPor)+'. ':''}${canLetra()?'':'¿Ves un error? Avísale a tu encargado o al líder.'}</p>`+(canLetra()?`<p><button class="b" data-act="ledl" data-id="${c.id}">✏️ Corregir letra</button></p>`:'')}
+function tabLetra(c){const has=!!(c.letra&&c.letra.trim()),bs=brassOf(c),seg=lmodeSeg(c,bs,false);
+ if(seg&&lmode()=='part')return seg+partHTML(c,bs,false);
+ if(!has)return seg+noPart(bs)+`<div class="empty"><p><b>Este canto todavía no tiene letra.</b></p>${canAddLetra(c)?`<p>Pégala como la tengas: con los acordes arriba de cada renglón (como viene en internet o WhatsApp) o entre corchetes.</p><button class="b main" data-act="ledl" data-id="${c.id}">＋ Agregar letra y acordes</button>`:'<p>Cuando alguien del equipo la agregue, aquí la verás con los acordes.</p>'}</div>`;
+ return seg+noPart(bs)+letraCtl(c,true)+letraHTML(c,false)+`<p class="note" style="margin-top:14px">${c.letraPor?'Letra capturada por '+esc(c.letraPor)+'. ':''}${canLetra()?'':'¿Ves un error? Avísale a tu encargado o al líder.'}</p>`+(canLetra()?`<p><button class="b" data-act="ledl" data-id="${c.id}">✏️ Corregir letra</button></p>`:'')}
 function tabAdornos(c,myI){
  const withA=new Set(S.adornos.filter(a=>a.canto==c.id).map(a=>a.inst)),allI0=Object.keys(INSTS),rel=allI0.filter(i=>myI.includes(i)||withA.has(i)||canAdorno(i)),allI=rel.length?rel:allI0;
  if(!S.vinst||!allI.includes(S.vinst))S.vinst=myI.find(i=>allI.includes(i))||[...withA][0]||allI[0];
@@ -557,8 +604,9 @@ function vVivo(){const L=S.live&&S.live.activo?S.live:null,dir=isStaff();
   h+=`<details${S.lvq?' open':''}><summary class="lab">🔍 Mostrar otro canto</summary><input class="tin" id="lvq" type="search" placeholder="Nombre del canto" value="${esc(S.lvq||'')}" autocomplete="off"><div id="lvres">${lvResults()}</div></details>`}
  if(!c)return h+'<p class="note">Escogiendo canto…</p>';
  h+=`<div class="card hero"><div class="hrow"><div>${k>=0?`<small>${k+1} de ${cs.length}</small>`:''}<h2>${esc(c.titulo)}</h2><div class="cap">${esc(c.tono||'')}</div></div>${k>=0&&cs[k+1]?`<small class="note" style="text-align:right">Sigue:<br><b>${esc(cs[k+1].titulo)}</b></small>`:''}</div></div>`;
- h+=letraCtl(c,false);
- h+=bl.length?letraHTML(c,true):`<div class="empty">Este canto todavía no tiene letra.${canAddLetra(c)?`<br><br><button class="b main" data-act="ledl" data-id="${c.id}" data-back="vivo">＋ Agregar letra</button>`:''}</div>`;
+ const bs=brassOf(c),seg=lmodeSeg(c,bs,true);
+ if(seg&&lmode()=='part')h+=seg+partHTML(c,bs,true);
+ else h+=seg+noPart(bs)+letraCtl(c,false)+(bl.length?letraHTML(c,true):`<div class="empty">Este canto todavía no tiene letra.${canAddLetra(c)?`<br><br><button class="b main" data-act="ledl" data-id="${c.id}" data-back="vivo">＋ Agregar letra</button>`:''}</div>`);
  if(dir&&S.liveOn)h+=`<div class="row stickyb"><button class="b" data-act="lvprev">◀ Anterior</button><button class="b main" data-act="lvnext">Siguiente ▶</button></div><p class="note">Toca una parte de la letra para mostrarla a todos. “Siguiente” avanza parte por parte y luego al siguiente canto.</p>`;
  else if(dir)h+=`<p class="note">Estás viendo. Toca <b>🎛 Dirigir</b> para cambiar canto y parte.</p>`;
  return h}
@@ -655,6 +703,13 @@ function vUserEdit(){const E=S.edit.d,isNew=!E.id;
 
 // ---------- Acciones ----------
 const act={
+ lmode:b=>{setPref('lmode',b.dataset.v);S.plink=null},
+ pinst:b=>{setPref('pinst',b.dataset.v)},
+ pchange:b=>{S.plink=b.dataset.id;S.pq=''},
+ pchangex:()=>{S.plink=null;S.pq=''},
+ plink:async b=>{const id=b.dataset.id,t=b.dataset.t,c=cById(id);if(!c)return;
+  try{await FB.set('cantos/'+id,{notas:t,act:FB.ts()});c.notas=t;S.plink=null;S.pq='';toast(t=='-'?'Partitura quitada':'🎼 Partitura puesta')}
+  catch(e){S.msg='No se guardó ('+(e.code||e)+').'+(/permission/.test(e.code||'')?' Falta publicar las reglas nuevas en Firebase.':'')}},
  pick:b=>{S.pick=S.pick==b.dataset.id?null:b.dataset.id},
  setme:async b=>{const id=b.dataset.id,v=+b.dataset.v;S.pick=null;render();await setMine(id,v);const E=estOf(v);S.msg='';toast(E.e+' Guardado: '+E.t)},
  hard:async b=>{const s0=b.dataset.s,pid=S.me.pid,cid=S.canto;const cur=yoSec(pid,cid,s0),on=!(cur!=null&&cur<60);
@@ -944,6 +999,7 @@ function afterRender(){
  const f=$('afile');if(f)f.onchange=()=>onFile(f.files[0]);
  const lle=$('lle');if(lle){const pv=()=>{const p=$('lprev');if(p)p.innerHTML=letraHTML({id:'_p',letra:aCorchetes(lle.value)},false)||'<p class="note">Aquí aparece la letra mientras escribes.</p>'};lle.oninput=()=>{clearTimeout(lle._t);lle._t=setTimeout(pv,250)};pv();
   document.querySelectorAll('#team [data-ins]').forEach(b=>b.onclick=e=>{e.preventDefault();const t=b.dataset.ins+':',p=lle.selectionStart??lle.value.length,v=lle.value,pre=v.slice(0,p),post=v.slice(p);const ins=(pre&&!pre.endsWith('\n\n')?(pre.endsWith('\n')?'\n':'\n\n'):'')+t+'\n';lle.value=pre+ins+post;const np=(pre+ins).length;lle.focus();lle.setSelectionRange(np,np);pv()})}
+ const pq=$('pq');if(pq){pq.oninput=()=>{S.pq=pq.value;clearTimeout(pq._t);pq._t=setTimeout(()=>{const r=$('pqres');if(r)r.innerHTML=pqResults(pq.dataset.id)},150)}}
  const lq=$('lvq');if(lq){lq.oninput=()=>{S.lvq=lq.value;clearTimeout(lq._t);lq._t=setTimeout(()=>{const r=$('lvres');if(r)r.innerHTML=lvResults()},150)}}
  const ro=$('ro');if(ro)ro.onchange=()=>{S.ro=ro.value;ro.blur();render()};
  const nc=$('lnc');if(nc){nc.oninput=()=>{S.lq=nc.value;clearTimeout(nc._t);nc._t=setTimeout(()=>{readList();const y=scrollY;render();const n2=$('lnc');if(n2){n2.focus();n2.setSelectionRange(n2.value.length,n2.value.length)}scrollTo(0,y)},200)};nc.onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();const f=document.querySelector('#lres [data-act=ladd]');if(f)f.click();else{act.ltyp();render()}}}}
