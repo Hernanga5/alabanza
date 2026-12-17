@@ -124,7 +124,8 @@ function circleSVG(k){const ord=[0,7,2,9,4,11,6,1,8,3,10,5],MA=['C','G','D','A',
 function scaleWidget(c,o){o=o||{};const ks=keys(c),two=ks.fin&&ks.ini&&ks.fin!=ks.ini,which=two&&S.scWhich=='fin'?'fin':'ini',k=keyOf(c,which);
  const open=pref('scopen')=='1',pos=(pref('scpos')||'').split(',').map(Number);
  let st='';if(pos.length==2&&!isNaN(pos[0]))st=` style="left:${Math.max(4,Math.min(pos[0],(innerWidth||390)-90))}px;top:${Math.max(4,Math.min(pos[1],(innerHeight||800)-60))}px"`;
- let h=`<div class="scw${open?' open':''}" id="scw"${st}><div class="scw-h" title="Arrástrala para moverla"><span class="scw-g" aria-hidden="true">⠿</span><button class="scw-k" data-act="scopen" aria-expanded="${open}">🎡 ${k?esc(kLabel(k)):'Escala'}</button>${open?`<button class="scw-x" data-act="scopen" aria-label="Hacer chica">–</button>`:''}</div>`;
+ if(!open)return`<button class="sctab" id="scw" data-act="scopen" aria-label="Mostrar la escala" title="Mostrar la escala"><span>🎡</span><b>${k?esc(kLabel(k)):'Escala'}</b><i>‹</i></button>`;
+ let h=`<div class="scw${open?' open':''}" id="scw"${st}><div class="scw-h" title="Arrástrala para moverla"><span class="scw-g" aria-hidden="true">⠿</span><button class="scw-k" data-act="scopen" aria-expanded="${open}">🎡 ${k?esc(kLabel(k)):'Escala'}</button>${open?`<button class="scw-x" data-act="scopen" aria-label="Esconder a la orilla" title="Esconder a la orilla">›</button>`:''}</div>`;
  if(!open)return h+'</div>';
  if(!k)return h+`<div class="scw-b"><p class="note">Este canto no tiene tono. ${isLider()?'Ponle el tono en “Editar datos”.':'Pídele al líder que le ponga el tono.'}</p></div></div>`;
  const kind=scKind(),pent=pref('scpent')=='1',iv=pent?(k.min?SCI.pmin:SCI.pmaj):(k.min?SCI.min:SCI.maj);
