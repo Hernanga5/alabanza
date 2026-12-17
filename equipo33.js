@@ -145,7 +145,7 @@ function scaleWidget(c,o){o=o||{};const ks=keys(c),two=ks.fin&&ks.ini&&ks.fin!=k
  const notesK=[...base.iv].map(x=>md(base.r+x));
  const wrel={r:md(rel.r+T),min:rel.min};wrel.fl=flatFor(wrel.r,wrel.min);
   h+=`<div class="scw-b"><p class="scw-t">${T&&kind!='met'?`<b>${esc(kLong(wk))}</b> para ti · relativa ${esc(kLong(wrel))}<br><span class="note">El piano está en ${esc(kLong(k))}</span>`:`<b>${esc(kLong(k))}</b> · <span title="Misma escala, mismas notas">relativa ${esc(kLong(rel))}</span>`}${pent?' · <i>pentatónica</i>':''}${kind=='met'?'<br><span class="note">Acordes como los toca el piano</span>':''}</p>`;
- h+=`<div class="hscroll scins">${['sax','tpt','tbn','met','pno','gui','baj'].map(v=>`<button class="chip${kind==v?' on':''}" data-act="sckind" data-v="${v}">${KINDS[v]}</button>`).join('')}</div>`;
+ h+=`<div class="scinsw"><button class="scar" data-act="scscroll" data-v="-1" aria-label="Ver instrumentos anteriores">‹</button><div class="hscroll scins">${['sax','tpt','tbn','met','pno','gui','baj'].map(v=>`<button class="chip${kind==v?' on':''}" data-act="sckind" data-v="${v}">${KINDS[v]}</button>`).join('')}</div><button class="scar" data-act="scscroll" data-v="1" aria-label="Ver más instrumentos">›</button></div>`;
  if(two)h+=`<div class="seg seg-sm"><button class="${which=='ini'?'on':''}" data-act="scwhich" data-v="ini">${esc(kLabel(keyOf(c,'ini')))}</button><button class="${which=='fin'?'on':''}" data-act="scwhich" data-v="fin">Luego ${esc(kLabel(keyOf(c,'fin')))}</button></div>`;
  if(sel)h+=`<p class="scw-t">Acorde <b style="color:#2f6fb3">${esc(chName(sel.r,sel.q))}</b>${T&&kind!='met'?` <span class="note">(el piano toca ${esc(nmN(sel.r,k.fl)+sel.q)})</span>`:''} <button class="chip" data-act="scch" data-v="">✕</button></p>`;
  const brRow=kd=>{const t=kT(kd),w={r:md(k.r+t),min:k.min};w.fl=flatFor(w.r,w.min);const nf=sel?chFl(sel.r,t,w.fl,sel.q):w.fl,wn=notesK.map(p=>nmN(p+t,nf));return`<p class="note scrow"><b>${KINDS[kd]}</b>${t?` lee en <b>${esc(kLabel(w))}</b>`:' lee como el piano'}${sel?` · acorde <b style="color:#2f6fb3">${esc(nmN(sel.r+t,w.fl)+sel.q)}</b>`:''}</p><div class="scnotes">${wn.map((n,j)=>`<span class="${j==0?'rt':''}${sel?' ch':''}">${esc(n)}</span>`).join('')}</div>`};
@@ -895,6 +895,7 @@ const act={
  lplay:b=>{const L=S.listas.find(x=>x.id==b.dataset.id),ids=L?(L.cantos||[]).filter(id=>cById(id)):[];if(!ids.length)return;S.lnav=L.id;S.from=S.tab=='rep'?null:S.tab;S.tab='rep';S.canto=ids[0];S.ctab='letra';S.edit=null;S.as=0;S.evf=null;S.pick=null;scrollTo(0,0);S.toTabs=1},
  scopen:()=>{setPref('scopen',pref('scopen')=='1'?'0':'1')},
  scwhich:b=>{S.scWhich=b.dataset.v;S.scCh=null},
+ scscroll:b=>{const r=b.parentElement.querySelector('.scins');if(r)r.scrollBy({left:+b.dataset.v*140,behavior:'smooth'});return false},
  scmore:()=>{setPref('scmore',pref('scmore')=='1'?'0':'1')},
  sckind:b=>{setPref('sckind',b.dataset.v)},
  scpent:b=>{setPref('scpent',b.dataset.v);S.scCh=null},
