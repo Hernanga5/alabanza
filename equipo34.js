@@ -208,8 +208,40 @@ function anticip(l){return l&&l.pubDia?dias(l.pubDia,l.fecha):null}
 
 // ---------- Conexión ----------
 const unsubs=[];
+// ---------- Ajustes personales y temas ----------
+const ACC={oro:['Dorado','#e3a521'],azul:['Azul','#2f7fd8'],verde:['Verde','#2e9e5b'],morado:['Morado','#8a5cd6'],rosa:['Rosa','#e0588a'],naranja:['Naranja','#ec7a1c']};
+function uiGet(){try{return JSON.parse(localStorage.getItem('alab_ui')||'{}')}catch(_){return{}}}
+function uiApply(u){u=u||uiGet();const r=document.documentElement;if(u.theme&&u.theme!='auto')r.dataset.theme=u.theme;else delete r.dataset.theme;
+ r.style.setProperty('--brass',(ACC[u.accent]||ACC.oro)[1]);r.style.zoom=u.zoom&&u.zoom!=1?u.zoom:''}
+function uiSet(k,v){const u=uiGet();u[k]=v;try{localStorage.setItem('alab_ui',JSON.stringify(u))}catch(_){}uiApply(u)}
+function vAjYo(){const me=S.me,u=uiGet(),th=u.theme||'auto',ac=u.accent||'oro',zm=u.zoom||1,usr=me.pid&&uById(me.pid);
+ const opt=(act,v,cur,t)=>`<button class="${String(v)==String(cur)?'on':''}" data-act="${act}" data-v="${v}">${t}</button>`;
+ return`<button class="b sm" data-act="yoback">← Yo</button><h2>⚙️ Ajustes</h2>
+ <div class="card"><h3>Mi nombre</h3>${usr?`<label class="lab">Así te ven los demás<input class="tin" id="ajn" value="${esc(usr.nombre||'')}" maxlength="40" autocomplete="name"></label><button class="b main" data-act="ajname">Guardar nombre</button><p class="note">Para cambiar tus instrumentos usa “Mi nombre e instrumentos”.</p>`:`<p class="note">Entraste con tu Gmail de administrador. Para tener nombre propio, ve a Personas y toca “Soy yo” junto a tu nombre.</p>${isAdmin()?'<button class="b" data-act="tab" data-v="personas">Ir a Personas</button>':''}`}</div>
+ <div class="card"><h3>Tema</h3><div class="seg seg3">${opt('ajtheme','auto',th,'📱 Como el celular')}${opt('ajtheme','light',th,'☀️ Claro')}${opt('ajtheme','dark',th,'🌙 Oscuro')}</div>
+ <p class="note">El oscuro cansa menos la vista y se ve mejor en el templo con poca luz.</p>
+ <h3 style="margin-top:14px">Color</h3><div class="accs">${Object.entries(ACC).map(([k,[n,c]])=>`<button class="acc${ac==k?' on':''}" data-act="ajacc" data-v="${k}" style="--c:${c}" aria-label="${n}"><i></i>${n}</button>`).join('')}</div></div>
+ <div class="card"><h3>Tamaño de todo</h3><div class="seg seg3">${opt('ajzoom',1,zm,'Normal')}${opt('ajzoom',1.1,zm,'Grande')}${opt('ajzoom',1.2,zm,'Muy grande')}</div>
+ <h3 style="margin-top:14px">Nombre de las notas</h3><div class="seg">${opt('ajlat',0,S.lat?1:0,'C D E F G')}${opt('ajlat',1,S.lat?1:0,'Do Re Mi Fa Sol')}</div>
+ <p class="note">Se usa en acordes, partituras y la escala.</p></div>`}
+// ---------- Quién está conectado ----------
+const PRES={};let presT=null,presOn=false,onlOpen=false;
+const presId=()=>S.me&&(S.me.pid||(window.FB&&FB.uid&&FB.uid()));
+function presDonde(){if(S.fs)return'🎼 Tocando';if(S.tab=='vivo')return'📺 En vivo';if(S.canto){const c=cById(S.canto);return c?'🎵 '+c.titulo:'🎵 Cantos'}return{hoy:'🏠 Inicio',rep:'🎵 Cantos',eq:'👥 Equipo',yo:'🙋 Yo'}[S.tab]||''}
+function presBeat(off){const id=presId();if(!id||!window.FB)return;FB.set('presencia/'+id,{nombre:S.me.nombre||'',pid:S.me.pid||'',ms:Date.now(),off:!!off,donde:off?'':presDonde()}).catch(()=>{})}
+function presStart(){if(presOn||!S.me)return;presOn=true;presBeat();presT=setInterval(()=>{if(document.visibilityState=='visible')presBeat()},60000);
+ document.addEventListener('visibilitychange',()=>presBeat(document.visibilityState!='visible'));addEventListener('pagehide',()=>presBeat(true));
+ unsubs.push(FB.listen('presencia',docs=>{for(const k in PRES)delete PRES[k];docs.forEach(d=>PRES[d.id]=d);onlDraw()},null,()=>{}));
+ setInterval(onlDraw,30000)}
+const avCol=s=>{let h=0;for(const ch of String(s||''))h=(h*31+ch.charCodeAt(0))%360;return`hsl(${h} 55% 45%)`};
+function onlDraw(){const el=document.getElementById('online');if(!el)return;if(!S.me){el.innerHTML='';return}const now=Date.now(),me=presId();
+ const on=Object.entries(PRES).filter(([id,d])=>!d.off&&now-(d.ms||0)<150000).map(([id,d])=>({id,...d})).sort((a,b)=>(a.id==me)-(b.id==me)||String(a.nombre).localeCompare(b.nombre,'es'));
+ const ini=n=>esc((String(n||'?').trim()[0]||'?').toUpperCase());const show=on.slice(0,4);
+ el.innerHTML=`<button class="onl" id="onlBtn" aria-expanded="${onlOpen}" aria-label="${on.length} conectados">${show.map(d=>`<span class="oav" style="background:${avCol(d.nombre)}">${ini(d.nombre)}</span>`).join('')}${on.length>4?`<span class="oav omore">+${on.length-4}</span>`:''}<span class="odot"></span><b>${on.length}</b></button>${onlOpen?`<div class="onlp" role="dialog"><h3>🟢 En línea (${on.length})</h3>${on.map(d=>{const u=d.pid&&uById(d.pid);return`<div class="onlr"><span class="oav" style="background:${avCol(d.nombre)}">${ini(d.nombre)}</span><div><b>${esc(d.nombre||'')}${d.id==me?' (tú)':''}</b><small>${u&&u.insts?u.insts.filter(i=>INSTS[i]).map(i=>ICO[i]||'').join(' ')+' ':''}${esc(d.donde||'')}</small></div></div>`}).join('')||'<p class="note">Nadie más por ahora.</p>'}</div>`:''}`}
+document.addEventListener('click',e=>{const b=e.target.closest('#onlBtn');if(b){onlOpen=!onlOpen;onlDraw();return}if(onlOpen&&!e.target.closest('#online')){onlOpen=false;onlDraw()}});
+
 function start(){
- if(S.on||!window.FB)return;S.on=true;
+ if(S.on||!window.FB)return;S.on=true;try{presStart()}catch(_){}
  const L=(c,k,w)=>unsubs.push(FB.listen(c,docs=>{if(k=='av'||k=='cf'){S[k]={};docs.forEach(d=>S[k][d.id]=d)}else S[k]=docs;draw()},w,e=>{S.msg='No se pudo leer '+c+' ('+(e.code||e)+').';draw()}));
  L('usuarios','users');
  unsubs.push(FB.listen('envivo',docs=>{const d=docs.find(x=>x.id=='actual')||null;const changed=!S.live||!d||S.live.canto!=d.canto||S.live.sec!=d.sec;S.live=d;if(S.tab=='vivo'&&!S.liveOn){render();if(changed)setTimeout(liveScroll,60)}else draw()},null,()=>{}));
@@ -248,7 +280,7 @@ function navSync(){const n=document.getElementById('bnav');if(!n)return;const v=
  const show={hoy:acct,rep:acct,vivo:acct,eq:acct&&isStaff(),metales:!acct||(brass&&!isStaff()),yo:true};
  n.querySelectorAll('[data-nav]').forEach(b=>{b.hidden=!show[b.dataset.nav]});
  const cur=v!='team'?'metales':S.canto&&S.from?S.from:S.tab;n.dataset.live=S.live&&S.live.activo?'1':'';n.querySelectorAll('[data-nav]').forEach(b=>b.setAttribute('aria-current',String(b.dataset.nav==cur)))}
-function goTab(t){const A={tab:'avance',avance:'avance',ens:'ensayo',ensayo:'ensayo',adm:'personas',personas:'personas',boletas:'boletas',ajustes:'ajustes'};if(A[t]){S.eq=A[t];t='eq'}if(t=='perfil')t='yo';S.yoEdit=false;S.yoBol=false;S.pick=null;if(S.fs){S.fs=false;fsReal(false)}
+function goTab(t){const A={tab:'avance',avance:'avance',ens:'ensayo',ensayo:'ensayo',adm:'personas',personas:'personas',boletas:'boletas',ajustes:'ajustes'};if(A[t]){S.eq=A[t];t='eq'}if(t=='perfil')t='yo';S.yoEdit=false;S.yoBol=false;S.yoAj=false;S.pick=null;if(S.fs){S.fs=false;fsReal(false)}
  if(t!='vivo')S.liveOn=false;S.lnav=null;S.msg='';S.ie=null;S.il=false;S.back=null;S.from=null;S.tab=t;S.edit=null;S.canto=null;S.evf=null;S.bol=null;S.pf=null;S.as=0;stopRec()}
 window.TEAM={go(t){goTab(t);render();scrollTo(0,0)},sync:()=>navSync()};
 // Pantalla encendida mientras ves la letra o En vivo
@@ -627,6 +659,7 @@ function vPerfil(){const me=S.me,u=me.pid&&uById(me.pid);
  <div class="row"><button class="b main" data-act="pfsave">Guardar</button><button class="b" data-act="yoback">Cancelar</button></div></div>`}
 function vYo(){const me=S.me;
  if(S.yoEdit)return vPerfil();
+ if(S.yoAj)return vAjYo();
  if(S.yoBol)return`<button class="b sm" data-act="yoback">← Yo</button>`+(me.pid?boleta(me.pid):'<p class="note">Todavía no tienes calificaciones.</p>');
  const u=me.pid&&uById(me.pid);
  let h=`<div class="card yo"><div class="yo-h"><span class="yo-av">${esc((me.nombre||'?').trim()[0]||'?')}</span><div><h2>${esc(me.nombre||'')}</h2><small>${esc(ROLES[me.rol]||'')}${u&&u.insts&&u.insts.length?' · '+u.insts.filter(i=>INSTS[i]).map(i=>(ICO[i]||'')+' '+esc(INSTS[i])).join(', '):''}</small></div></div></div>`;
@@ -635,9 +668,10 @@ function vYo(){const me=S.me;
  const it=(a,ico,t,sub,extra)=>`<button class="yob" data-act="${a}"${extra||''}><span class="yi">${ico}</span><span class="yt"><b>${t}</b>${sub?`<small>${sub}</small>`:''}</span><span class="ya">›</span></button>`;
  h+='<div class="card yol">';
  if(me.pid)h+=it('yoedit','✏️','Mi nombre e instrumentos','')+it('mypw','🔑','Cambiar mi contraseña','')+it('yobol','📝','Mis calificaciones','Lo que te puso tu encargado');
+ h+=it('yoaj','⚙️','Ajustes y temas','Nombre, tema oscuro, colores, tamaño');
  h+=it('gomet','🎺','Notas y digitación de metales','Sax, trompeta y trombón');
  h+=it('tutoshow','❓','¿Cómo se usa la app?','Ver otra vez la guía');
- if(isAdmin())h+=it('tab','👥','Personas','Dar de alta y cambiar roles',' data-v="personas"')+it('tab','⚙️','Ajustes','',' data-v="ajustes"');
+ if(isAdmin())h+=it('tab','👥','Personas','Dar de alta y cambiar roles',' data-v="personas"')+it('tab','🛠️','Ajustes del ministerio','Contraseña, quién arma listas, instrumentos',' data-v="ajustes"');
  h+=it('salir','🚪','Salir','')+'</div>';
  if(!me.pid&&me.google)h+=`<p class="note">Entraste con tu Gmail de administrador. Para tener tu columna y tus calificaciones, ve a Personas y toca “Soy yo”.</p>`;
  return h}
@@ -826,7 +860,12 @@ const act={
  tutoshow:()=>{try{localStorage.removeItem('alab_tuto2')}catch(_){}goTab('hoy');scrollTo(0,0)},
  rmode:b=>{S.rmode=b.dataset.v;try{localStorage.setItem('alab_rmode',S.rmode)}catch(_){}},
  rf:b=>{S.rf=b.dataset.v},
- yoedit:()=>{S.yoEdit=true;S.pf=null;scrollTo(0,0)},yobol:()=>{S.yoBol=true;scrollTo(0,0)},yoback:()=>{S.yoEdit=false;S.yoBol=false;S.pf=null},
+ yoedit:()=>{S.yoEdit=true;S.pf=null;scrollTo(0,0)},yobol:()=>{S.yoBol=true;scrollTo(0,0)},yoback:()=>{S.yoEdit=false;S.yoBol=false;S.yoAj=false;S.pf=null},
+ yoaj:()=>{S.yoAj=true;scrollTo(0,0)},
+ ajtheme:b=>{uiSet('theme',b.dataset.v)},ajacc:b=>{uiSet('accent',b.dataset.v)},ajzoom:b=>{uiSet('zoom',+b.dataset.v)},
+ ajlat:b=>{S.lat=b.dataset.v=='1';try{S.lat?localStorage.setItem('alab_lat','1'):localStorage.removeItem('alab_lat')}catch(_){}},
+ ajname:async()=>{const n=($('ajn')||{}).value||'';const v=n.trim().replace(/\s+/g,' ');if(v.length<2){S.msg='Escribe tu nombre.';return}const pid=S.me.pid;
+  try{await FB.set('usuarios/'+pid,{nombre:v});const u=uById(pid);if(u)u.nombre=v;S.me.nombre=v;const w=document.getElementById('whoName');if(w)w.textContent='👤 '+v;try{const m=JSON.parse(localStorage.getItem('alab_me')||'null');if(m){m.nombre=v;localStorage.setItem('alab_me',JSON.stringify(m))}}catch(_){}presBeat();toast('✅ Nombre guardado')}catch(e){S.msg='No se guardó ('+(e.code||e)+').'}},
  yofalta:()=>{goTab('rep');S.rf='falta';S.q=''},
  gomet:()=>{if(window.ALAB)ALAB.setView('prac');scrollTo(0,0);return false},
  salir:()=>{const o=document.getElementById('outBtn');if(o)o.click();return false},

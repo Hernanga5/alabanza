@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<script>try{var u=JSON.parse(localStorage.getItem('alab_ui')||'{}'),r=document.documentElement;if(u.theme&&u.theme!='auto')r.dataset.theme=u.theme;var A={azul:'#2f7fd8',verde:'#2e9e5b',morado:'#8a5cd6',rosa:'#e0588a',naranja:'#ec7a1c'};if(A[u.accent])r.style.setProperty('--brass',A[u.accent]);if(u.zoom&&u.zoom!=1)r.style.zoom=u.zoom}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="firebase-config.js"></script>
@@ -274,6 +275,13 @@ body.fsopen{overflow:hidden}body.fsopen .bnav{display:none}
 .fs-nx{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:center;border:0;background:none;color:var(--ink);font:inherit;cursor:pointer}.fs-nx b{font-size:17px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fs-nx small{color:var(--mute);font-weight:600;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fs-list{display:flex;flex-direction:column;gap:8px;max-width:700px;margin:0 auto}.fsl{display:flex;gap:12px;align-items:center;text-align:left;min-height:54px;font-size:17px}.fsl span{font-weight:800;color:var(--mute);min-width:24px}.fsl.on{border-color:var(--red);box-shadow:0 0 0 2px var(--red) inset}
 .fsb{font-weight:800}
+.online{position:relative;flex:0 0 auto}.onl{display:flex;align-items:center;border:0;background:none;cursor:pointer;padding:2px 4px;color:var(--ink);font:800 13px Archivo,sans-serif;gap:0}
+.oav{width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font:800 13px Archivo,sans-serif;border:2px solid var(--bg);margin-left:-8px;flex:0 0 auto}.onl .oav:first-child{margin-left:0}.omore{background:var(--mute)}
+.odot{width:10px;height:10px;border-radius:50%;background:#2ecc71;border:2px solid var(--bg);margin:14px 2px 0 -8px;position:relative;z-index:1}.onl b{margin-left:2px}
+.onlp{position:absolute;right:0;top:40px;z-index:150;width:min(280px,86vw);background:var(--card);border:2px solid var(--ink);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);padding:10px;max-height:60vh;overflow:auto}.onlp h3{margin:0 0 6px;font-size:16px}
+.onlr{display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.onlr .oav{margin:0;width:34px;height:34px}.onlr div{display:flex;flex-direction:column;min-width:0}.onlr small{color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg3{grid-template-columns:1fr 1fr 1fr}.accs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.acc{display:flex;align-items:center;gap:8px;min-height:46px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:700 14px Archivo,sans-serif;cursor:pointer;padding:6px 10px}.acc i{width:22px;height:22px;border-radius:50%;background:var(--c);flex:0 0 auto}.acc.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink) inset}
+
 .scw{position:fixed;right:8px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:120;background:color-mix(in srgb,var(--card) 94%,transparent);border:2px solid var(--ink);border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.22);max-width:90vw;touch-action:none;font-size:13px}
 .scw[style]{right:auto;bottom:auto}.scw.open{width:min(236px,72vw)}@media(min-width:800px){.scw.open{width:290px}}
 .scw-h{display:flex;align-items:center;gap:2px;padding:2px 4px;cursor:grab;user-select:none;-webkit-user-select:none}
@@ -331,7 +339,7 @@ body.fsopen{overflow:hidden}body.fsopen .bnav{display:none}
 </div>
 <section class="band top">
  <div class="wrap">
-  <div class="hdr"><h1>Alabanza</h1><span id="whoName"></span><button class="b wb" id="menuBtn" aria-expanded="false" aria-label="Menú">☰</button></div>
+  <div class="hdr"><h1>Alabanza</h1><span id="whoName"></span><div id="online" class="online"></div><button class="b wb" id="menuBtn" aria-expanded="false" aria-label="Menú">☰</button></div>
   <div class="who" id="whoMenu" hidden><button class="b wb" id="perfBtn">👤 Mi perfil</button><button class="b wb" id="persBtn" hidden>👥 Personas</button><button class="b wb" id="modeBtn" aria-pressed="false">🎺 Practicar en grupo</button><button class="b wb" id="accBtn" hidden>Quién entró</button><button class="b wb" id="outBtn">Salir</button></div>
   <div id="grpp" class="gpanel" hidden><div id="grpBody"></div></div>
   <div id="accp" class="gpanel" hidden><div id="accBody"></div></div>
@@ -867,7 +875,7 @@ addEventListener('pagehide',()=>{if(G.code&&fbOk())FB.leave(G.code)});
 
 }
 </script>
-<script type="module" src="equipo33.js"></script>
+<script type="module" src="equipo34.js"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})</script>
 </body>
 </html>

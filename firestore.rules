@@ -26,6 +26,12 @@ service cloud.firestore {
       allow read: if gAdmin();
     }
 
+    // Quién está conectado (cada quien escribe solo su propio estado)
+    match /presencia/{id} {
+      allow read: if member();
+      allow write: if member() && (id == request.auth.uid || (hasCuenta() && id == myPid()));
+    }
+
     // Grupos en vivo: solo el líder del grupo cambia el canto y la lista
     match /grupos/{code} {
       allow read, create: if signed();
