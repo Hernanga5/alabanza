@@ -88,7 +88,7 @@ function fsHTML(c,o){const bs=brassOf(c),part=lmode()=='part'&&bs,ids=o.ids||[],
 function fsReal(on){try{const d=document,el=d.documentElement;if(on){if(!d.fullscreenElement&&!d.webkitFullscreenElement){const f=el.requestFullscreen||el.webkitRequestFullscreen;if(f){const r=f.call(el);if(r&&r.catch)r.catch(()=>{})}}}else if(d.fullscreenElement||d.webkitFullscreenElement){const f=d.exitFullscreen||d.webkitExitFullscreen;if(f){const r=f.call(d);if(r&&r.catch)r.catch(()=>{})}}}catch(_){}}
 const fsBtn='<button class="chip fsb" data-act="fsgo">⛶ Pantalla completa</button>';
 // ---------- Escala, acordes y círculo de quintas (ventana flotante) ----------
-const KINDS={sax:'🎷 Sax',tpt:'🎺 Trompeta',tbn:'📯 Trombón',met:'Los 3',pno:'🎹 Piano',gui:'🎸 Guitarra',baj:'🎸 Bajo'};
+const KINDS={sax:'🎷 Sax',tpt:'🎺 Trompeta',tbn:'📯 Trombón',met:'🎺🎷📯 Los 3',pno:'🎹 Piano',gui:'🎸 Guitarra',baj:'🎸 Bajo'};
 const BRK=['sax','tpt','tbn'];
 // cómo escribir las notas de un acorde (C♯ en A7, B♭ en Gm)
 const chFl=(r,t,kfl,q)=>{const n=(kfl?NOTES_F:NOTES_S)[md(r+t)];return n.includes('#')?false:n.includes('b')?true:FLATK.has(n+(/^m(?!aj)/.test(q||'')?'m':''))};
@@ -145,7 +145,7 @@ function scaleWidget(c,o){o=o||{};const ks=keys(c),two=ks.fin&&ks.ini&&ks.fin!=k
  const notesK=[...base.iv].map(x=>md(base.r+x));
  const wrel={r:md(rel.r+T),min:rel.min};wrel.fl=flatFor(wrel.r,wrel.min);
   h+=`<div class="scw-b"><p class="scw-t">${T&&kind!='met'?`<b>${esc(kLong(wk))}</b> para ti · relativa ${esc(kLong(wrel))}<br><span class="note">El piano está en ${esc(kLong(k))}</span>`:`<b>${esc(kLong(k))}</b> · <span title="Misma escala, mismas notas">relativa ${esc(kLong(rel))}</span>`}${pent?' · <i>pentatónica</i>':''}${kind=='met'?'<br><span class="note">Acordes como los toca el piano</span>':''}</p>`;
- h+=`<div class="scins">${['sax','tpt','tbn','met'].map(v=>`<button class="chip${kind==v?' on':''}" data-act="sckind" data-v="${v}">${KINDS[v]}</button>`).join('')}</div>`;
+ h+=`<div class="hscroll scins">${['sax','tpt','tbn','met','pno','gui','baj'].map(v=>`<button class="chip${kind==v?' on':''}" data-act="sckind" data-v="${v}">${KINDS[v]}</button>`).join('')}</div>`;
  if(two)h+=`<div class="seg seg-sm"><button class="${which=='ini'?'on':''}" data-act="scwhich" data-v="ini">${esc(kLabel(keyOf(c,'ini')))}</button><button class="${which=='fin'?'on':''}" data-act="scwhich" data-v="fin">Luego ${esc(kLabel(keyOf(c,'fin')))}</button></div>`;
  if(sel)h+=`<p class="scw-t">Acorde <b style="color:#2f6fb3">${esc(chName(sel.r,sel.q))}</b>${T&&kind!='met'?` <span class="note">(el piano toca ${esc(nmN(sel.r,k.fl)+sel.q)})</span>`:''} <button class="chip" data-act="scch" data-v="">✕</button></p>`;
  const brRow=kd=>{const t=kT(kd),w={r:md(k.r+t),min:k.min};w.fl=flatFor(w.r,w.min);const nf=sel?chFl(sel.r,t,w.fl,sel.q):w.fl,wn=notesK.map(p=>nmN(p+t,nf));return`<p class="note scrow"><b>${KINDS[kd]}</b>${t?` lee en <b>${esc(kLabel(w))}</b>`:' lee como el piano'}${sel?` · acorde <b style="color:#2f6fb3">${esc(nmN(sel.r+t,w.fl)+sel.q)}</b>`:''}</p><div class="scnotes">${wn.map((n,j)=>`<span class="${j==0?'rt':''}${sel?' ch':''}">${esc(n)}</span>`).join('')}</div>`};
@@ -153,9 +153,8 @@ function scaleWidget(c,o){o=o||{};const ks=keys(c),two=ks.fin&&ks.ini&&ks.fin!=k
  else if(BRK.includes(kind))h+=brRow(kind);
  else{const nf=sel?chFl(sel.r,0,k.fl,sel.q):k.fl;h+=`<div class="scnotes">${notesK.map((p,j)=>`<span class="${j==0?'rt':''}${sel?' ch':''}">${esc(nmN(p,nf))}</span>`).join('')}</div>`+(kind=='pno'?pianoSVG(on,root,!!sel):fretSVG(kind=='baj'?[4,9,2,7]:[4,9,2,7,11,4],on,root,!!sel,kind=='baj'?'bajo':'guitarra'))}
  if(o.sec&&o.sec.length)h+=`<div class="chips">🎤 ${o.sec.map(x=>`<button class="chip${S.scCh==x?' on':''}" data-act="scch" data-v="${esc(x)}">${secLab(x)}</button>`).join('')}</div>`;
- h+=`<button class="scw-m" data-act="scmore">${more?'Menos ▴':'Más ▾ (acordes, círculo, piano/guitarra)'}</button>`;
- if(more){h+=`<p class="note">Otros instrumentos:</p><div class="hscroll">${Object.entries(KINDS).filter(([v])=>!BRK.includes(v)&&v!='met').map(([v,t])=>`<button class="chip${kind==v?' on':''}" data-act="sckind" data-v="${v}">${t}</button>`).join('')}</div>
- <div class="seg seg-sm"><button class="${pent?'':'on'}" data-act="scpent" data-v="0">Escala completa</button><button class="${pent?'on':''}" data-act="scpent" data-v="1">Pentatónica</button></div>
+ h+=`<button class="scw-m" data-act="scmore">${more?'Menos ▴':'Más ▾ (acordes, círculo)'}</button>`;
+ if(more){h+=` <div class="seg seg-sm"><button class="${pent?'':'on'}" data-act="scpent" data-v="0">Escala completa</button><button class="${pent?'on':''}" data-act="scpent" data-v="1">Pentatónica</button></div>
  ${T?`<p class="note">Suena: ${notesK.map(p=>esc(nmN(p,k.fl))).join(' ')}</p>`:''}
  <p class="note">Rojo = nota principal. La relativa ${esc(kLong(rel))} usa las mismas notas${k.min?'; en menor muchas veces se toca A7 (V7) en vez de Am':''}.</p>
  <p class="scw-t">Acordes del tono <span class="note">(toca uno para ver sus notas${T?'; en gris, como lo toca el piano':''})</span></p><div class="chips">${chs.map(x=>{const n=nmN(x.r,k.fl)+x.q;const v=(k.fl?NOTES_F:NOTES_S)[x.r]+x.q;return`<button class="chip${S.scCh==v?' on':''}" data-act="scch" data-v="${esc(v)}"><small>${x.ro}</small> ${chLab(x.r,x.q)}</button>`}).join('')}</div>
@@ -1117,6 +1116,7 @@ function mountPlayer(a,box,url){const P=PLAYERS[a.id];
 
 // ---------- Después de dibujar ----------
 function afterRender(){
+ {const so=document.querySelector('#scw .scins .on');if(so)so.parentElement.scrollLeft=Math.max(0,so.offsetLeft-so.parentElement.offsetLeft-30)}
  if(S.toTabs){S.toTabs=0;const t=document.querySelector('#team .ctabs');if(t)scrollTo(0,Math.max(0,t.getBoundingClientRect().top+scrollY-6))}
  const q=$('rq');if(q){q.oninput=()=>{S.q=q.value;clearTimeout(q._t);q._t=setTimeout(()=>{render();const r=$('rq');if(r){r.focus();r.setSelectionRange(r.value.length,r.value.length)}},250)}}
  const f=$('afile');if(f)f.onchange=()=>onFile(f.files[0]);
